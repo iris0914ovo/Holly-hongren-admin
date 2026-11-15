@@ -23,3 +23,4 @@
 - [x] 用户授权真实数据导入：2026-11-11 三店现行最终表 24 行、2026-11-10 旧版最终表中可核对的待审核 3 行已入 D1；旧版排除与 Wig 参考组未导入。候选池跳过已排除项后导入 110 行；联系表 12 行中 Feycici 已触达 5 行记入事件，另 7 行保留为未触达。远程核对 creators 114、store_creators 115、imports 5、screening_results 27、contact events 5。
 - [x] 总览首页与分店指标已实现并部署；候选总数按跨店去重账号计，符合要求按原筛选结果计，触达按实际状态计。
 - [x] 用户确认后应用生产迁移 `0004_templates.sql`，部署话术页，并将联系表中的 16 段话术导入 D1；文案正文未进入 Git。远程复核 creators 114、store_creators 115、imports 5、screening_results 27、contact events 5、outreach_templates 16，测试红人 0。
+- [x] 用户确认后应用 `0005_legacy_history.sql`，只读历史档案页已部署。Rolecosplay 73 条、L-email Wig 42 条旧去重记录入独立表，原始触达状态不明，不进入候选池或待触达。远程核对 legacy_history 115、creators 114、store_creators 115、outreach_templates 16、触达事件 5；测试历史行 0。

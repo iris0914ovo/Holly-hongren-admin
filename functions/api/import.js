@@ -46,7 +46,9 @@ async function importLegacy(c,body) {
   const statements=[],t=now();
   for(const row of body.rows) {
     if(Object.keys(row).some(k=>!['homepage','first_seen_at','last_reported_at','contact_status','source'].includes(k)) || !row.homepage || !row.contact_status) throw Error('invalid_legacy_row');
-    const normalized=normalizeUrl(row.homepage);
+    const url=new URL(row.homepage);
+    if(url.protocol!=='https:' || !['instagram.com','www.instagram.com'].includes(url.hostname.toLowerCase())) throw Error('invalid_legacy_url');
+    const normalized=`https://www.instagram.com${url.pathname.replace(/\/+$/,'').toLowerCase()}/`;
     assertClean(row);
     statements.push(c.env.DB.prepare('INSERT INTO legacy_history(store_slug,normalized_url,original_url,first_seen_at,last_reported_at,contact_status,source,imported_at,is_test) VALUES(?,?,?,?,?,?,?,?,0) ON CONFLICT(store_slug,normalized_url) DO NOTHING').bind(body.store,normalized,row.homepage,row.first_seen_at||null,row.last_reported_at||null,row.contact_status,row.source||null,t));
   }

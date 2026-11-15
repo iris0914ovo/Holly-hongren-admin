@@ -49,5 +49,7 @@ test('real history import keeps pool candidates and contact facts distinct',asyn
  assert.equal((await (await call(templates,db,'person',null)).json()).length,1);
  assert.equal((await call(importRows,db,'service',{kind:'legacy_history',store:'feycici',rows:[{homepage:'https://instagram.com/invented.person/',contact_status:'manual_required'}]})).status,200);
  assert.equal(db.prepare('SELECT count(*) n FROM legacy_history').get().n,1);
+ assert.equal((await call(importRows,db,'service',{kind:'legacy_history',store:'feycici',rows:[{homepage:'https://www.instagram.com/p/fictional-post/?utm_source=test',contact_status:'manual_required'}]})).status,200);
+ assert.equal(db.prepare('SELECT count(*) n FROM legacy_history').get().n,2);
  db.close();
 });
