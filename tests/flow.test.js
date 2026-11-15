@@ -10,7 +10,7 @@ import {onRequestGet as purgePreview,onRequestPost as purge} from '../functions/
 function d1(db){return {prepare(sql){const make=args=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args)||null,all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}}),sync:()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind:(...args)=>make(args)}},async batch(items){db.exec('BEGIN');try{const result=items.map(item=>item.sync());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
 const call=(fn,db,kind,body,url='https://admin.pages.dev/api/test')=>fn({env:{DB:d1(db)},data:{identity:kind==='service'?{kind:'service'}:{kind:'person',role:'editor',actor:'owner@example.invalid'}},request:new Request(url,{method:body?'POST':'GET',headers:body?{'content-type':'application/json',origin:'https://admin.pages.dev'}:{},body:body?JSON.stringify(body):undefined})});
 test('fictional import, repeat, review, contact, cross-store prompt and status',async()=>{
- const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const row={handle:'imaginary.creator',homepage:'https://instagram.com/imaginary.creator/?utm_test=1',result:'pending_review',reason_code:'点赞未加载',reason:'虚构测试',safety_flag:'unknown'};
  const body={store:'rolecosplay',date:'2026-11-15',run_id:'TEST-20261115-test',is_test:true,rows:[row]};
  assert.equal((await call(importRows,db,'service',body)).status,200);
@@ -35,7 +35,7 @@ test('fictional import, repeat, review, contact, cross-store prompt and status',
  db.close();
 });
 test('real history import keeps pool candidates and contact facts distinct',async()=>{
- const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const pool={kind:'pool',store:'feycici',rows:[{handle:'invented.person',homepage:'https://instagram.com/invented.person/',status:'pending_review'}]};
  assert.equal((await call(importRows,db,'service',pool)).status,200);
  const contact={kind:'contact_history',store:'feycici',rows:[{handle:'invented.person',homepage:'https://instagram.com/invented.person/',contacted:true,date:'2026-11-10',note:'测试记录'}]};
@@ -47,5 +47,7 @@ test('real history import keeps pool candidates and contact facts distinct',asyn
  assert.equal(overview.total,1);assert.equal(overview.qualified,0);assert.equal(overview.contacted,1);
  assert.equal((await call(importRows,db,'service',{kind:'templates',rows:[{key:'A2',title:'测试话术',body:'完全虚构的测试内容'}]})).status,200);
  assert.equal((await (await call(templates,db,'person',null)).json()).length,1);
+ assert.equal((await call(importRows,db,'service',{kind:'legacy_history',store:'feycici',rows:[{homepage:'https://instagram.com/invented.person/',contact_status:'manual_required'}]})).status,200);
+ assert.equal(db.prepare('SELECT count(*) n FROM legacy_history').get().n,1);
  db.close();
 });

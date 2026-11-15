@@ -7,6 +7,7 @@ export async function onRequestPost(c) {
     const body=await c.request.json();
     if(body.kind==='pool' || body.kind==='contact_history') return await importHistory(c,body);
     if(body.kind==='templates') return await importTemplates(c,body);
+    if(body.kind==='legacy_history') return await importLegacy(c,body);
     if (!stores.some(s=>s.slug===body.store) || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || !/^[\w-]{3,100}$/.test(body.run_id) || !Array.isArray(body.rows) || body.rows.length>10 || typeof body.is_test!=='boolean') throw Error('invalid_batch');
     if(body.is_test && !body.run_id.startsWith('TEST-')) throw Error('test_marker_required');
     if(!body.is_test && body.run_id.startsWith('TEST-')) throw Error('test_marker_mismatch');
@@ -38,6 +39,19 @@ export async function onRequestPost(c) {
     await c.env.DB.batch(statements);
     return Response.json({status:'imported',rows:body.rows.length});
   } catch(e) {return Response.json({error:e.message==='forbidden'?'forbidden':'invalid_import'},{status:e.message==='forbidden'?403:400});}
+}
+
+async function importLegacy(c,body) {
+  if(!stores.some(s=>s.slug===body.store) || !Array.isArray(body.rows) || body.rows.length<1 || body.rows.length>100) throw Error('invalid_legacy');
+  const statements=[],t=now();
+  for(const row of body.rows) {
+    if(Object.keys(row).some(k=>!['homepage','first_seen_at','last_reported_at','contact_status','source'].includes(k)) || !row.homepage || !row.contact_status) throw Error('invalid_legacy_row');
+    const normalized=normalizeUrl(row.homepage);
+    assertClean(row);
+    statements.push(c.env.DB.prepare('INSERT INTO legacy_history(store_slug,normalized_url,original_url,first_seen_at,last_reported_at,contact_status,source,imported_at,is_test) VALUES(?,?,?,?,?,?,?,?,0) ON CONFLICT(store_slug,normalized_url) DO NOTHING').bind(body.store,normalized,row.homepage,row.first_seen_at||null,row.last_reported_at||null,row.contact_status,row.source||null,t));
+  }
+  await c.env.DB.batch(statements);
+  return Response.json({status:'imported',rows:body.rows.length});
 }
 
 async function importTemplates(c,body) {
