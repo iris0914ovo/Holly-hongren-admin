@@ -4,13 +4,13 @@
 
 ## 本地检查
 
-在 `D:\Desktop\Holly\admin` 运行 `npm ci`、`npm run db:local`、`npm test`、`python -m unittest discover -s tests -p test_adapter.py`、`npm run build`。本地 D1 与生产数据库完全分离。未配置 Access 时，API 按设计拒绝访问；页面的登录与四身份验收必须在受保护的云端测试环境完成，不能在生产数据库上测试。
+在 `D:\Desktop\Holly\admin` 运行 `npm ci`、`npm run db:local`、`npm test`、`python -m unittest discover -s tests -p test_adapter.py`、`npm run build`。本地 D1 与生产数据库完全分离。生产库曾按用户授权使用带 `is_test=1` 的虚构数据验收，现已清零；真实资料尚未导入。
 
 ## Cloudflare 设置草案（实施前核对）
 
 Pages 使用 Direct Upload；正式及预览 pages.dev 均配置 Access。设置 `CF_ACCESS_TEAM_DOMAIN`（如 `team.cloudflareaccess.com`，无 `https://`）、`CF_ACCESS_AUD`（根应用 AUD）、`CF_ACCESS_UPLOAD_AUD`（上传路径应用 AUD）、`CF_ACCESS_OWNER_EMAIL=iris0914ovo@gmail.com`、`CF_ACCESS_UPLOAD_SERVICE_NAME`（上传 Service Token 的 Client ID）。这些为 Pages 环境变量，不在 Git 中写入值。Access 只允许指定邮箱；Service Auth 仅放行指定 Token。应用在每个 API 请求中验证 Access JWT 签名及声明。静态页面的门禁由 Access 提供；上线前须分别检查正式和预览域名。Service Token 只能调用上传接口，不能操作人工状态或下载。
 
-未来的生产迁移命令：`npx wrangler d1 migrations apply holly-hongren-db --remote`，目标数据库 ID `d1420499-f553-46ba-ab91-7e260edfcd5e`。未来部署命令：`npx wrangler pages deploy dist --project-name holly-hongren-admin`。未来推送目标：私有仓库 `https://github.com/iris0914ovo/Holly-hongren-admin.git`。三项须分别得到用户确认后执行。
+生产迁移已完成。以后新增迁移命令：`npx wrangler d1 migrations apply holly-hongren-db --remote`，目标数据库 ID `d1420499-f553-46ba-ab91-7e260edfcd5e`。部署命令：`npx wrangler pages deploy dist --project-name holly-hongren-admin --branch main`。私有代码仓库：`https://github.com/iris0914ovo/Holly-hongren-admin.git`。用户已授权后续部署直接执行。
 
 ## 手动上传与下载
 
@@ -27,6 +27,8 @@ Pages 使用 Direct Upload；正式及预览 pages.dev 均配置 Access。设置
 下载会写入主项目 `stores/<店铺>/cloud_status.csv`，列为「店铺、标准化主页链接、状态、更新日期」。手动运行后，本地筛选流程按已确认的两条规则读取该文件去重。
 
 云端虚构数据测试及清理命令、Access 配置和上线验收见 [docs/LAUNCH_CHECKLIST.md](docs/LAUNCH_CHECKLIST.md)。
+
+组长运行、D1 直传与周五集中审核见 [docs/TEAM_WORKFLOW.md](docs/TEAM_WORKFLOW.md)。
 
 ## 推送前
 

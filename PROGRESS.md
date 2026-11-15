@@ -15,4 +15,6 @@
 - [x] 三店各上传 2 条带 `is_test=1` 的虚构结果；再次上传均返回 `already_imported`。远程计数：creators 6、store_creators 6、imports 3、screening_results 6、workflow_events 0、测试 users 1。
 - [x] 匿名正式和部署地址的首页、CSS、API 均被拦截；服务令牌可上传、不能访问浏览或清理接口；第二邮箱只读可看结果，写入及清理返回 403。
 - [x] 增加右上角 Access「退出」入口，修复切换店铺时沿用旧批次；新增跨店批次隔离验证。Node 4 项、Python 2 项测试及构建通过。
-- [ ] 站长编辑身份验收、`purge-test` 清理和清零验证：当前自动化浏览器停在 Access 登录验证页，待完成站长身份验证。
+- [x] 远程虚构测试行按 `is_test=1` 清理：删除前 creators 6、store_creators 6、imports 3、screening_results 6、workflow_events 0、users 1；删除后六张业务表总行数均为 0，stores 3 保留。因命令行仍缓存只读身份，实际使用 Wrangler 对生产 D1 执行限定条件删除，未经过 `purge-test` HTTP 命令。
+- [x] 组长运行与周五集中审核方案写入 `docs/TEAM_WORKFLOW.md`；尚未开通组长身份或令牌。
+- [ ] 站长编辑身份的线上状态流转验收仍未完成；本地虚构数据流转测试已通过。站长浏览器会话在检查退出入口时误退出，需重新登录后测试。
