@@ -1,5 +1,6 @@
 import {requireRole} from '../../src/auth.js';
 const counts={
+  outreach_templates:'SELECT count(*) n FROM outreach_templates WHERE is_test=1',
   workflow_events:'SELECT count(*) n FROM workflow_events WHERE is_test=1',
   screening_results:'SELECT count(*) n FROM screening_results WHERE is_test=1',
   imports:'SELECT count(*) n FROM imports WHERE is_test=1',
@@ -17,6 +18,7 @@ export async function onRequestPost(c){
     const body=await c.request.json(),actual=await getCounts(c.env.DB);
     if(body.confirm!=='PURGE_TEST' || JSON.stringify(body.expected)!==JSON.stringify(actual))return Response.json({error:'counts_changed',actual},{status:409});
     const sql=[
+      'DELETE FROM outreach_templates WHERE is_test=1',
       'DELETE FROM workflow_events WHERE is_test=1',
       'DELETE FROM screening_results WHERE is_test=1',
       'DELETE FROM imports WHERE is_test=1',

@@ -4,11 +4,13 @@ import {onRequestPost as importRows} from '../functions/api/import.js';
 import {onRequestPost as act} from '../functions/api/action.js';
 import {onRequestGet as results} from '../functions/api/results.js';
 import {onRequestGet as status} from '../functions/api/cloud-status.js';
+import {onRequestGet as dashboard} from '../functions/api/dashboard.js';
+import {onRequestGet as templates} from '../functions/api/templates.js';
 import {onRequestGet as purgePreview,onRequestPost as purge} from '../functions/api/purge-test.js';
 function d1(db){return {prepare(sql){const make=args=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args)||null,all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}}),sync:()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind:(...args)=>make(args)}},async batch(items){db.exec('BEGIN');try{const result=items.map(item=>item.sync());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
 const call=(fn,db,kind,body,url='https://admin.pages.dev/api/test')=>fn({env:{DB:d1(db)},data:{identity:kind==='service'?{kind:'service'}:{kind:'person',role:'editor',actor:'owner@example.invalid'}},request:new Request(url,{method:body?'POST':'GET',headers:body?{'content-type':'application/json',origin:'https://admin.pages.dev'}:{},body:body?JSON.stringify(body):undefined})});
 test('fictional import, repeat, review, contact, cross-store prompt and status',async()=>{
- const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const row={handle:'imaginary.creator',homepage:'https://instagram.com/imaginary.creator/?utm_test=1',result:'pending_review',reason_code:'点赞未加载',reason:'虚构测试',safety_flag:'unknown'};
  const body={store:'rolecosplay',date:'2026-11-15',run_id:'TEST-20261115-test',is_test:true,rows:[row]};
  assert.equal((await call(importRows,db,'service',body)).status,200);
@@ -30,5 +32,20 @@ test('fictional import, repeat, review, contact, cross-store prompt and status',
  assert.equal((await purge(context({confirm:'PURGE_TEST',expected:counts}))).status,200);
  assert.equal(db.prepare('SELECT count(*) n FROM creators').get().n,1);
  assert.equal(db.prepare('SELECT is_test FROM creators').get().is_test,0);
+ db.close();
+});
+test('real history import keeps pool candidates and contact facts distinct',async()=>{
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const pool={kind:'pool',store:'feycici',rows:[{handle:'invented.person',homepage:'https://instagram.com/invented.person/',status:'pending_review'}]};
+ assert.equal((await call(importRows,db,'service',pool)).status,200);
+ const contact={kind:'contact_history',store:'feycici',rows:[{handle:'invented.person',homepage:'https://instagram.com/invented.person/',contacted:true,date:'2026-11-10',note:'测试记录'}]};
+ assert.equal((await call(importRows,db,'service',contact)).status,200);
+ assert.equal((await call(importRows,db,'service',contact)).status,200);
+ assert.equal(db.prepare('SELECT status FROM store_creators').get().status,'contacted');
+ assert.equal(db.prepare('SELECT count(*) n FROM workflow_events').get().n,1);
+ const overview=await (await call(dashboard,db,'person',null)).json();
+ assert.equal(overview.total,1);assert.equal(overview.qualified,0);assert.equal(overview.contacted,1);
+ assert.equal((await call(importRows,db,'service',{kind:'templates',rows:[{key:'A2',title:'测试话术',body:'完全虚构的测试内容'}]})).status,200);
+ assert.equal((await (await call(templates,db,'person',null)).json()).length,1);
  db.close();
 });
