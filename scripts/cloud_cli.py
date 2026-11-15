@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from urllib.parse import quote
 from workbook_adapter import read_workbook
 
@@ -35,8 +36,13 @@ def request(base, path, data=None, identity='service'):
     if data is not None:
         h['Content-Type'] = 'application/json'
     req = Request(base + path, data=json.dumps(data, ensure_ascii=False).encode() if data is not None else None, headers=h)
-    with urlopen(req, timeout=30) as response:
-        return json.load(response)
+    try:
+        with urlopen(req, timeout=30) as response:
+            if 'json' not in response.headers.get('Content-Type', '').lower():
+                raise ValueError(f'HTTP {response.status}：预期 JSON，收到其他响应类型')
+            return json.load(response)
+    except HTTPError as error:
+        raise ValueError(f'HTTP {error.code}：服务拒绝请求') from None
 
 
 def check_payload(payload):
@@ -118,4 +124,5 @@ if __name__ == '__main__':
     try:
         {'upload':upload,'upload-test':upload_test,'download':download,'purge-test':purge_test}[args.action](args)
     except Exception as error:
-        raise SystemExit(f'操作失败：{type(error).__name__}；请检查配置、文件与服务状态') from None
+        message = str(error) if isinstance(error, ValueError) else type(error).__name__
+        raise SystemExit(f'操作失败：{message}') from None
