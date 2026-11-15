@@ -11,4 +11,8 @@
 - [x] Wrangler 本地编译成功；本地首页返回 200、无 Access JWT 的 API 返回 401。4 项 Node 测试、1 项工作簿适配测试和构建通过。
 - [x] 生产迁移由用户本机完成；首次 Pages Direct Upload 已部署；33 个项目文件已推送至私有仓库，提交 `0c614a4`。
 - [x] 用户确认正式与预览域名及上传路径均配置 Access，匿名六地址已验证。
-- [ ] 虚构云端上传首个请求返回 HTTP 错误，未重试；四身份验收及清理待原因明确。第二邮箱已提供，尚未写入系统。
+- [x] 正式 Pages 环境补齐 `CF_ACCESS_TEAM_DOMAIN`、`CF_ACCESS_AUD`、`CF_ACCESS_OWNER_EMAIL` 并重新部署；上传路径的 Access 验证正常。
+- [x] 三店各上传 2 条带 `is_test=1` 的虚构结果；再次上传均返回 `already_imported`。远程计数：creators 6、store_creators 6、imports 3、screening_results 6、workflow_events 0、测试 users 1。
+- [x] 匿名正式和部署地址的首页、CSS、API 均被拦截；服务令牌可上传、不能访问浏览或清理接口；第二邮箱只读可看结果，写入及清理返回 403。
+- [x] 增加右上角 Access「退出」入口，修复切换店铺时沿用旧批次；新增跨店批次隔离验证。Node 4 项、Python 2 项测试及构建通过。
+- [ ] 站长编辑身份验收、`purge-test` 清理和清零验证：当前自动化浏览器停在 Access 登录验证页，待完成站长身份验证。

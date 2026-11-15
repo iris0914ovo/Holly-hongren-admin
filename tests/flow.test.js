@@ -16,6 +16,9 @@ test('fictional import, repeat, review, contact, cross-store prompt and status',
  assert.equal(db.prepare('SELECT count(*) n FROM creators').get().n,1);
  const daily=await (await call(results,db,'person',null,'https://admin.pages.dev/api/results?store=rolecosplay&date=2026-11-15')).json();
  assert.equal(daily.rows.length,1);const item=daily.rows[0];
+ const wrongStore=await (await call(results,db,'person',null,`https://admin.pages.dev/api/results?store=lemail_wig&date=2026-11-15&batch=${daily.selected_batch}`)).json();
+ assert.equal(wrongStore.rows.length,0);
+ assert.equal(wrongStore.selected_batch,null);
  assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version})).status,400);
  assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version,note:'人工核实：虚构测试'})).status,200);
  assert.equal((await call(act,db,'person',{action:'contact',id:item.id,version:item.version+1,channel:'dm',contact_date:'2026-11-15'})).status,200);
