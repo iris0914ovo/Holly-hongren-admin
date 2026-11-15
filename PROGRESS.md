@@ -17,4 +17,6 @@
 - [x] 增加右上角 Access「退出」入口，修复切换店铺时沿用旧批次；新增跨店批次隔离验证。Node 4 项、Python 2 项测试及构建通过。
 - [x] 远程虚构测试行按 `is_test=1` 清理：删除前 creators 6、store_creators 6、imports 3、screening_results 6、workflow_events 0、users 1；删除后六张业务表总行数均为 0，stores 3 保留。因命令行仍缓存只读身份，实际使用 Wrangler 对生产 D1 执行限定条件删除，未经过 `purge-test` HTTP 命令。
 - [x] 组长运行与周五集中审核方案写入 `docs/TEAM_WORKFLOW.md`；尚未开通组长身份或令牌。
-- [ ] 站长编辑身份的线上状态流转验收仍未完成；本地虚构数据流转测试已通过。站长浏览器会话在检查退出入口时误退出，需重新登录后测试。
+- [ ] 站长编辑身份的线上状态流转验收仍未完成；本地虚构数据流转测试已通过。
+- [x] 站长已重新登录；重新上传三店各 2 条虚构结果并在站长页面看到 Rolecosplay 的两个标签和待审核操作。浏览器控制随后因无法可靠确认网址被停止，未提交编辑动作。再次仅按 `is_test=1` 清理，远程 creators、store_creators、imports、screening_results、workflow_events、users 总数均为 0；stores 保留 3。
+- [x] `docs/TEAM_WORKFLOW.md` 已改为 Holly，写明站长负责准备、Holly 本机运行与上传、D1 中查看及周五审核；Holly 专用令牌和权限尚未开通。

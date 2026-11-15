@@ -1,35 +1,38 @@
-# 组长运行与周五集中审核
+# Holly 运行与周五集中审核
 
-## 数据去向
+## 结果去向
 
-最终名单进入 Cloudflare D1 `holly-hongren-db`，网站从 D1 读取。GitHub 私有仓库只存代码、配置和迁移；不得提交 Excel、CSV、红人主页、联系方式或收件信息。Cloudflare Pages 不执行 Instagram 登录、抓取或筛选。筛选仍由获授权的人员在其工作环境中按主项目规则运行。
+Holly 在她电脑运行主项目筛选。主项目暂时仍在她电脑生成过程文件和最终 Excel；上传命令读取最终 Excel、检查敏感内容，再把「符合要求」「待审核」及原因代码写入 Cloudflare D1 `holly-hongren-db`。站长在网站直接看 D1 数据，无需接收 Holly 的表格。Wig 参考组、排除行和收件信息不上传。GitHub 私有仓库只放代码、配置和迁移，绝不放红人数据。
 
-当前上传器从运行者电脑上的 `outputs/<店铺>/<YYYYMMDD>/` 读取当日最终 Excel，筛掉 Wig 参考组、排除行及敏感内容，再经 Access Service Token 上传到 `/api/import`。这些 Excel 是运行产生的本地临时产物，不必传给站长；上传成功并核对批次后可按主项目保留规则处理。每个 run_id 独立显示，同一批重传不重复入库。
+Cloudflare Pages 不运行 Instagram 登录、抓取或筛选。Holly 仍按主项目规则逐号核实；验证码、登录挑战、限流照规则停止。同一 run_id 重传幂等，同一天不同 run_id 在网站分别显示。
 
-## 组长上线前
+## 站长先完成
 
-完成虚构数据四身份验收及 `purge-test` 清零后，再由站长提供组长邮箱、负责店铺与权限。先在 Cloudflare Access 正式应用加入指定邮箱，再在 D1 `users` 授予对应角色。当前第一期只有 viewer/editor 两种个人角色；editor 可操作所有店铺的审核、触达及拒绝，尚无“仅上传本店”的个人权限。不要为了方便把站长的 Service Token 分享给组长。组长独立上传需要新增按店铺限定的 uploader 身份、单独令牌与撤销流程，并完成权限测试后才开通。
+1. 完成站长编辑身份线上验收并确认虚构测试数据清零。取得 Holly 的 Access 登录邮箱和负责店铺。当前个人角色只有 viewer/editor，尚无店铺级隔离，不应直接授予她 editor。
+2. 为 Holly 创建独立的 Access Service Token，只在正式站点 `/api/import` 应用授予 Service Auth，不共享站长令牌。**当前代码只识别站长现有上传令牌**；启用 Holly 专用令牌前，需增加令牌身份与店铺范围校验、部署并做权限测试。
+3. 若 Holly 自己下载云端去重状态，把她邮箱加入正式站点 Access 策略，在 D1 `users` 授予 viewer。viewer 可看全部店铺并下载，不能审核或触达。若只允许她看指定店铺，须先实现店铺级权限。站长也可亲自下载 `cloud_status.csv` 后交给 Holly，文件包含主页和状态，不能放 GitHub。
+4. 在 Holly 电脑准备 Python、项目代码和店铺目录。建议保持 `<工作目录>/admin`、`<工作目录>/stores/<店铺>`、`<工作目录>/outputs/<店铺>`。站长可远程协助一次安装和虚构数据演练。专用令牌只放 Holly 电脑的用户环境变量 `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET`，不写脚本、配置、日志或仓库。
 
-## 每次运行
+## Holly 每次运行
 
-1. 运行者先下载云端状态到本店 `stores/<店铺>/cloud_status.csv`，按 `AGENTS.md` 和 `docs/candidate_discovery.md` 去重。文件缺失则停止核实或补池，并提示先下载。
-2. 按主项目规则运行筛选，逐号保存过程记录，生成含日期和 run_id 的最终 Excel。不得自动登录或抓取 Instagram；遇验证码、登录挑战、限流按主项目规则停止。
-3. 上传前检查邮箱、密钥、令牌和其他敏感内容。只上传符合要求与待审核（包括原因代码），不上传 Wig 参考组。上传成功后核对网站「每日结果」中的店铺、日期、批次和数量。
-4. 若上传失败，保留原 run_id 和文件，报告错误；修复后重传由服务端按批次幂等处理。
+1. 筛选前更新 `stores/<店铺>/cloud_status.csv`；缺失时按主项目 `AGENTS.md` 停止核实或补池并提示站长。
+2. 按主项目规则筛选，确认 `outputs/<店铺>/<YYYYMMDD>/` 有带日期和 run_id 的最终 Excel，并保留过程记录。
+3. 执行上传。成功逐店显示 run_id、`imported` 和行数；同批重传显示 `already_imported`。失败时保留文件和 run_id，只把不含令牌及红人资料的错误描述交给站长。成功后无需把 Excel 发给站长。
 
-当前命令从 `D:\Desktop\Holly\admin` 运行：
+在 Holly 电脑的 PowerShell 运行：
 
 ```powershell
-python scripts/cloud_cli.py download --url https://holly-hongren-admin.pages.dev
-python scripts/cloud_cli.py upload --url https://holly-hongren-admin.pages.dev --date YYYY-MM-DD
+cd <工作目录>\admin
+python scripts/cloud_cli.py download --url https://holly-hongren-admin.pages.dev --root <工作目录>
+python scripts/cloud_cli.py upload --url https://holly-hongren-admin.pages.dev --root <工作目录> --date YYYY-MM-DD
 ```
 
-下载使用已登录的个人 Access 身份。上传命令从运行者本机环境变量 `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET` 读取令牌；令牌不得写入文件、日志或 Git。组长专用令牌和店铺限制实现前，第二条命令只由站长在自己的设备上运行。
+下载使用 Holly 自己的 Access 用户登录；上传从本机环境变量读取专用令牌。**Holly 专用令牌完成前，上传仍只由站长在自己电脑执行。** 当前上传器需要她电脑的最终 Excel 作为输入；“不传到站长本地”已可行。“完全不生成本地 Excel”需另行修改主项目输出适配，而主项目当前没有这项修改授权。
 
-## 周五站长工作
+## 站长在网站查看与周五处理
 
-周五登录正式网站，按店铺、日期和 run_id 查看「每日结果」。在「待审核」处理：确认安全红线的账号禁止放行；其余账号如放行，必须填人工核实说明，原筛选结论和原因保留。审核通过的账号进入「待触达」，与直接符合要求的账号组成最终待触达表。站长逐个触达后填写日期、渠道和操作人；等待回复的账号保持原状态，接受或拒绝按页面操作，拒绝必须填原因。周五集中处理是人工节奏，不创建自动发送、自动触达或定时抓取。
+打开 `https://holly-hongren-admin.pages.dev/`，用站长邮箱登录。在「每日结果」选择店铺、日期、run_id；「符合要求」「待审核」显示 Holly 上传的行。周五逐店逐批审核，确认安全红线账号不能放行；其余放行必须填写人工核实说明。审核通过与直接符合要求者进入「待触达」。站长人工联系并登记日期、渠道、操作人；未处理者留在原状态。回复后按真实结果标记接受或拒绝，拒绝必填原因。系统不自动发送私信、邮件，也不设置自动抓取或定时触达。
 
-## 现状与下一步
+## 现状
 
-现有第一期支持三店名单上传、批次查看、审核、候选池、触达和拒绝。它不支持组长在网页上运行筛选，也不支持组长仅能上传自己店铺；候选池云端状态仍需在运行前下载到本地供主项目去重。若要完全取消本地 Excel，需另做直接产出 JSON 并上传的主项目适配、失败恢复和审计；这会修改主项目筛选程序，须单独确认范围。现阶段可做到“不向站长传本地表格”，由运行者在自己的设备上产出并直传 D1。
+第一期已支持三店批次导入、审核、候选池、触达和拒绝。Holly 专用上传身份、店铺级权限、网页运行筛选和完全取消本地 Excel 尚未实现；Holly 的邮箱、店铺范围和令牌未配置。站长编辑身份的线上状态流转尚未完整验收，完成前不交付真实数据上传权限。
