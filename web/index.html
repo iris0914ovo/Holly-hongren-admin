@@ -1,1 +1,32 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>红人工作流</title><link rel="stylesheet" href="/style.css"><body><aside><h1>HOLLY<span>WORKSPACE</span></h1><nav id="nav"></nav></aside><main><header><div id="filters"><select id="store"></select><input id="date" type="date"><select id="batch"></select></div><a id="logout" href="/cdn-cgi/access/logout">退出</a></header><h2 id="title"></h2><div id="tabs"></div><div id="content"></div></main><script type="module" src="/app.js"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>红人运行工作流</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside>
+    <h1>Yuxuan <span>Workspace</span></h1>
+    <nav id="nav" aria-label="工作区导航"></nav>
+  </aside>
+  <main>
+    <header>
+      <div id="filters">
+        <select id="store" aria-label="店铺"></select>
+        <div id="date-picker" hidden>
+          <button id="date-button" type="button" aria-label="选择日期"></button>
+          <div id="calendar" hidden></div>
+        </div>
+        <select id="batch" aria-label="运行批次" hidden></select>
+      </div>
+      <div class="account"><span id="user-email"></span><a id="logout" href="/cdn-cgi/access/logout">退出</a></div>
+    </header>
+    <h2 id="title"></h2>
+    <div id="tabs"></div>
+    <div id="content"></div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

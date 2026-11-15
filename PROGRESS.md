@@ -24,3 +24,9 @@
 - [x] 总览首页与分店指标已实现并部署；候选总数按跨店去重账号计，符合要求按原筛选结果计，触达按实际状态计。
 - [x] 用户确认后应用生产迁移 `0004_templates.sql`，部署话术页，并将联系表中的 16 段话术导入 D1；文案正文未进入 Git。远程复核 creators 114、store_creators 115、imports 5、screening_results 27、contact events 5、outreach_templates 16，测试红人 0。
 - [x] 用户确认后应用 `0005_legacy_history.sql`，只读历史档案页已部署。Rolecosplay 73 条、L-email Wig 42 条旧去重记录入独立表，原始触达状态不明，不进入候选池或待触达。远程核对 legacy_history 115、creators 114、store_creators 115、outreach_templates 16、触达事件 5；测试历史行 0。
+# 2026年11月15日：界面与历史合作补充
+
+- 生产迁移 `0006_historical_collaborations.sql` 已经用户逐项确认并应用到 `holly-hongren-db`，核对迁移记录为 1 条，迁移后新表初始为空。
+- 从 `03_历史转化事实` 导入 46 条真实历史合作记录；远程核对 46 个不同主页、46 条金额、0 条测试数据。源表未标币种和准确店铺，页面按“待确认”呈现。
+- 每日结果新增带运行点的月份日历；总览候选池数字按实际 `pool` 状态计算并防止并发请求重复渲染；新增已合作红人页、登录邮箱显示、日期中文化、状态中文化；界面改为黑白极简样式。
+- 本地 `npm test` 5 项通过，`npm run build` 通过，Pages Direct Upload 已部署。由于当前命令行的个人 Access 会话未返回 JSON，线上登录态的视觉验收仍需从已登录浏览器完成。

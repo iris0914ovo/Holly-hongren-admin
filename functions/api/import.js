@@ -8,6 +8,7 @@ export async function onRequestPost(c) {
     if(body.kind==='pool' || body.kind==='contact_history') return await importHistory(c,body);
     if(body.kind==='templates') return await importTemplates(c,body);
     if(body.kind==='legacy_history') return await importLegacy(c,body);
+    if(body.kind==='historical_collaborations') return await importCollaborations(c,body);
     if (!stores.some(s=>s.slug===body.store) || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || !/^[\w-]{3,100}$/.test(body.run_id) || !Array.isArray(body.rows) || body.rows.length>10 || typeof body.is_test!=='boolean') throw Error('invalid_batch');
     if(body.is_test && !body.run_id.startsWith('TEST-')) throw Error('test_marker_required');
     if(!body.is_test && body.run_id.startsWith('TEST-')) throw Error('test_marker_mismatch');
@@ -39,6 +40,29 @@ export async function onRequestPost(c) {
     await c.env.DB.batch(statements);
     return Response.json({status:'imported',rows:body.rows.length});
   } catch(e) {return Response.json({error:e.message==='forbidden'?'forbidden':'invalid_import'},{status:e.message==='forbidden'?403:400});}
+}
+
+async function importCollaborations(c,body) {
+  if(!Array.isArray(body.rows) || body.rows.length<1 || body.rows.length>50) throw Error('invalid_collaborations');
+  const seen=new Set(),statements=[],t=now();
+  for(const row of body.rows) {
+    if(Object.keys(row).some(key=>!['handle','homepage','store','sales_amount'].includes(key)) || !row.handle || !row.homepage || row.store!==null && !stores.some(s=>s.slug===row.store) || row.sales_amount!==null && (typeof row.sales_amount!=='number'||!Number.isFinite(row.sales_amount)||row.sales_amount<0)) throw Error('invalid_collaboration_row');
+    const normalized=normalizeCollaborationUrl(row.homepage);
+    if(seen.has(normalized)) throw Error('duplicate_homepage');
+    seen.add(normalized);
+    assertClean(row);
+    statements.push(c.env.DB.prepare('INSERT INTO historical_collaborations(normalized_url,original_url,handle,store_slug,sales_amount,source,imported_at,is_test) VALUES(?,?,?,?,?,?,?,0) ON CONFLICT(normalized_url) DO NOTHING').bind(normalized,row.homepage,row.handle,row.store,row.sales_amount,'historical_conversion_facts',t));
+  }
+  await c.env.DB.batch(statements);
+  return Response.json({status:'imported',rows:body.rows.length});
+}
+
+function normalizeCollaborationUrl(raw) {
+  const url=new URL(raw);
+  if(url.protocol!=='https:' || !['instagram.com','www.instagram.com','facebook.com','www.facebook.com'].includes(url.hostname.toLowerCase())) throw Error('invalid_collaboration_url');
+  const path=url.pathname.replace(/\/+$/,'').toLowerCase();
+  if(!path || path==='/' || !/^\/[a-z0-9._/-]+$/.test(path)) throw Error('invalid_collaboration_url');
+  return `https://www.${url.hostname.toLowerCase().replace(/^www\./,'')}${path}/`;
 }
 
 async function importLegacy(c,body) {
