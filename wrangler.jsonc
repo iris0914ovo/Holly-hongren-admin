@@ -1,0 +1,6 @@
+{
+  "name": "holly-hongren-admin",
+  "compatibility_date": "2026-11-15",
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [{"binding": "DB", "database_name": "holly-hongren-db", "database_id": "d1420499-f553-46ba-ab91-7e260edfcd5e", "migrations_dir": "migrations"}]
+}

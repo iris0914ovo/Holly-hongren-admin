@@ -1,0 +1,15 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE stores (slug TEXT PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE users (subject TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, role TEXT NOT NULL CHECK(role IN ('viewer','editor')), active INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE creators (id TEXT PRIMARY KEY, normalized_url TEXT NOT NULL UNIQUE, original_url TEXT NOT NULL, handle TEXT NOT NULL);
+CREATE TABLE store_creators (id TEXT PRIMARY KEY, store_slug TEXT NOT NULL REFERENCES stores(slug), creator_id TEXT NOT NULL REFERENCES creators(id), status TEXT NOT NULL CHECK(status IN ('pending_review','ready','pool','contacted','rejected','accepted')), version INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL, UNIQUE(store_slug,creator_id));
+CREATE TABLE imports (id TEXT PRIMARY KEY, store_slug TEXT NOT NULL REFERENCES stores(slug), run_id TEXT NOT NULL, report_date TEXT NOT NULL, payload_hash TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(store_slug,run_id));
+CREATE TABLE screening_results (id TEXT PRIMARY KEY, import_id TEXT NOT NULL REFERENCES imports(id), store_creator_id TEXT NOT NULL REFERENCES store_creators(id), result TEXT NOT NULL CHECK(result IN ('qualified','pending_review')), reason_code TEXT, reason TEXT, followers TEXT, evidence_url TEXT, verified_at TEXT, safety_flag TEXT NOT NULL DEFAULT 'unknown', UNIQUE(import_id,store_creator_id));
+CREATE TABLE workflow_events (id TEXT PRIMARY KEY, store_creator_id TEXT NOT NULL REFERENCES store_creators(id), event_type TEXT NOT NULL, from_status TEXT, to_status TEXT, actor TEXT NOT NULL, occurred_at TEXT NOT NULL, details_json TEXT NOT NULL DEFAULT '{}');
+CREATE INDEX idx_imports_day ON imports(store_slug,report_date,created_at);
+CREATE INDEX idx_results_batch ON screening_results(import_id,result,id);
+CREATE INDEX idx_results_creator ON screening_results(store_creator_id);
+CREATE INDEX idx_store_status ON store_creators(store_slug,status,updated_at);
+CREATE INDEX idx_store_creator ON store_creators(creator_id,store_slug);
+CREATE INDEX idx_events_creator ON workflow_events(store_creator_id,occurred_at);
+CREATE INDEX idx_events_contact ON workflow_events(store_creator_id,event_type,occurred_at);

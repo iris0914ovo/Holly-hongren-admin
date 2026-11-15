@@ -1,0 +1,1 @@
+{"name":"holly-hongren-admin","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js","build":"node scripts/build.mjs","dev":"wrangler pages dev dist","db:local":"wrangler d1 migrations apply holly-hongren-db --local"},"devDependencies":{"wrangler":"^4.0.0"}}

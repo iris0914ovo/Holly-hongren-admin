@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+!.env.example
+*.log
+*.xlsx
+*.xls
+*.csv
+*.sqlite*
+*.db*
+coverage/
+uploads/
+exports/
+__pycache__/
+*.pyc

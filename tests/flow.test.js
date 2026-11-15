@@ -1,0 +1,31 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
+import {onRequestPost as importRows} from '../functions/api/import.js';
+import {onRequestPost as act} from '../functions/api/action.js';
+import {onRequestGet as results} from '../functions/api/results.js';
+import {onRequestGet as status} from '../functions/api/cloud-status.js';
+import {onRequestGet as purgePreview,onRequestPost as purge} from '../functions/api/purge-test.js';
+function d1(db){return {prepare(sql){const make=args=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args)||null,all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}}),sync:()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind:(...args)=>make(args)}},async batch(items){db.exec('BEGIN');try{const result=items.map(item=>item.sync());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
+const call=(fn,db,kind,body,url='https://admin.pages.dev/api/test')=>fn({env:{DB:d1(db)},data:{identity:kind==='service'?{kind:'service'}:{kind:'person',role:'editor',actor:'owner@example.invalid'}},request:new Request(url,{method:body?'POST':'GET',headers:body?{'content-type':'application/json',origin:'https://admin.pages.dev'}:{},body:body?JSON.stringify(body):undefined})});
+test('fictional import, repeat, review, contact, cross-store prompt and status',async()=>{
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const row={handle:'imaginary.creator',homepage:'https://instagram.com/imaginary.creator/?utm_test=1',result:'pending_review',reason_code:'点赞未加载',reason:'虚构测试',safety_flag:'unknown'};
+ const body={store:'rolecosplay',date:'2026-11-15',run_id:'TEST-20261115-test',is_test:true,rows:[row]};
+ assert.equal((await call(importRows,db,'service',body)).status,200);
+ assert.equal((await call(importRows,db,'service',body)).status,200);
+ assert.equal(db.prepare('SELECT count(*) n FROM creators').get().n,1);
+ const daily=await (await call(results,db,'person',null,'https://admin.pages.dev/api/results?store=rolecosplay&date=2026-11-15')).json();
+ assert.equal(daily.rows.length,1);const item=daily.rows[0];
+ assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version})).status,400);
+ assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version,note:'人工核实：虚构测试'})).status,200);
+ assert.equal((await call(act,db,'person',{action:'contact',id:item.id,version:item.version+1,channel:'dm',contact_date:'2026-11-15'})).status,200);
+ const csv=await (await call(status,db,'person',null,'https://admin.pages.dev/api/cloud-status?store=rolecosplay')).json();assert.equal(csv[0].status,'contacted');
+ assert.equal(db.prepare('SELECT count(*) n FROM workflow_events').get().n,2);
+ const context=body=>({env:{DB:d1(db),CF_ACCESS_OWNER_EMAIL:'owner@example.invalid'},data:{identity:{kind:'person',role:'editor',actor:'owner@example.invalid'}},request:new Request('https://admin.pages.dev/api/purge-test',{method:body?'POST':'GET',headers:body?{origin:'https://admin.pages.dev','content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined})});
+ const counts=await (await purgePreview(context())).json();assert.equal(counts.creators,1);
+ db.prepare('INSERT INTO creators(id,normalized_url,original_url,handle,is_test) VALUES(?,?,?,?,0)').run('real-protected','https://www.instagram.com/unrelated_real/','https://www.instagram.com/unrelated_real/','unrelated_real');
+ assert.equal((await purge(context({confirm:'PURGE_TEST',expected:counts}))).status,200);
+ assert.equal(db.prepare('SELECT count(*) n FROM creators').get().n,1);
+ assert.equal(db.prepare('SELECT is_test FROM creators').get().is_test,0);
+ db.close();
+});
