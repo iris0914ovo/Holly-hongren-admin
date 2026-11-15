@@ -8,9 +8,9 @@ Cloudflare Pages 不运行 Instagram 登录、抓取或筛选。Holly 仍按主�
 
 ## 站长先完成
 
-1. 完成站长编辑身份线上验收并确认虚构测试数据清零。取得 Holly 的 Access 登录邮箱和负责店铺。当前个人角色只有 viewer/editor，尚无店铺级隔离，不应直接授予她 editor。
-2. 为 Holly 创建独立的 Access Service Token，只在正式站点 `/api/import` 应用授予 Service Auth，不共享站长令牌。在 Pages 生产环境变量设置 `CF_ACCESS_HOLLY_SERVICE_NAME` 为该令牌的 Client ID，`CF_ACCESS_HOLLY_STORES` 为允许的店铺 slug（英文逗号分隔，例如 `rolecosplay,lemail_wig`）。代码会拒绝 Holly 令牌对其他店铺及旧档、话术、合作历史等导入类型的请求；两个值未配置时，该令牌不能上传。令牌 Secret 只保存在 Holly 电脑的本机环境变量中。
-3. 若 Holly 自己下载云端去重状态，把她邮箱加入正式站点 Access 策略，在 D1 `users` 授予 viewer。viewer 可看全部店铺并下载，不能审核或触达。若只允许她看指定店铺，须先实现店铺级权限。站长也可亲自下载 `cloud_status.csv` 后交给 Holly，文件包含主页和状态，不能放 GitHub。
+1. Holly 的网站登录邮箱为 `591404952@qq.com`，在 D1 `users` 中设为 `editor`，可查看和操作三个店铺的全部工作流数据。她不加入 GitHub 仓库或 Cloudflare 控制台；代码修改、配置和部署仍由站长负责。上线前以 Holly 登录身份核对读取和编辑权限。
+2. 为 Holly 创建独立的 Access Service Token，只在正式站点 `/api/import` 应用授予 Service Auth，不共享站长令牌。在 Pages 生产环境变量设置 `CF_ACCESS_HOLLY_SERVICE_NAME` 为该令牌的 Client ID，`CF_ACCESS_HOLLY_STORES` 为三个店铺 slug：`rolecosplay,lemail_wig,feycici`。代码会拒绝 Holly 令牌对其他店铺及旧档、话术、合作历史等导入类型的请求；两个值未配置时，该令牌不能上传。令牌 Secret 只保存在 Holly 电脑的本机环境变量中。
+3. 在正式站点的 Access 允许策略中加入 Holly 的邮箱。她以个人登录可查看、审核和触达三个店铺的数据，也能运行云端状态下载；服务令牌仅用于命令行上传，不用于网站登录。`cloud_status.csv` 包含主页和状态，不放 GitHub。
 4. 在 Holly 电脑准备 Python、项目代码和店铺目录。建议保持 `<工作目录>/admin`、`<工作目录>/stores/<店铺>`、`<工作目录>/outputs/<店铺>`。站长可远程协助一次安装和虚构数据演练。专用令牌只放 Holly 电脑的用户环境变量 `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET`，不写脚本、配置、日志或仓库。
 
 远程协助时由站长完成安装、代码更新、Access 策略和独立令牌配置，并在 Holly 电脑用虚构批次试传一次。然后在她电脑保存下面的两条固定命令，Holly 日常只需按主项目规则运行筛选、执行下载与上传、核对终端行数；失败时停止并联系站长。Holly 不需要进入 Cloudflare Dashboard，也不需要接触生产数据库管理界面。
@@ -37,4 +37,4 @@ python scripts/cloud_cli.py upload --url https://holly-hongren-admin.pages.dev -
 
 ## 现状
 
-第一期已支持三店批次导入、审核、候选池、触达和拒绝；总览按去重候选、原始符合要求结论和实际已触达状态分别统计。站长还可在「话术」页查看原工作簿的 16 段文案；「历史档案」只读展示两店 115 条旧去重记录，原始触达状态不明，不参与可联系队列。Holly 专用上传身份的代码和店铺范围校验已实现，但她的邮箱、实际店铺范围、独立令牌与线上权限验收尚未配置。网页运行筛选和完全取消本地 Excel 尚未实现；当前个人浏览权限也没有店铺级隔离。站长编辑身份的线上状态流转尚未完整验收，完成前不交付 Holly 的真实数据上传权限。
+第一期已支持三店批次导入、审核、候选池、触达和拒绝；总览按去重候选、原始符合要求结论和实际已触达状态分别统计。站长还可在「话术」页查看原工作簿的 16 段文案；「历史档案」只读展示两店 115 条旧去重记录，原始触达状态不明，不参与可联系队列。Holly 的个人账号已在 D1 设为三个店铺通用的 `editor`，正式网站的 Access 允许策略也已加入她的邮箱；仍需以 Holly 身份线上验收。Holly 专用上传身份的代码和店铺范围校验已实现，但独立令牌与 Pages 环境变量尚未配置。网页运行筛选和完全取消本地 Excel 尚未实现。站长编辑身份的线上状态流转尚未完整验收，完成前不交付 Holly 的真实数据上传权限。
