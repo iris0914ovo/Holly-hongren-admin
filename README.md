@@ -4,7 +4,7 @@
 
 ## 本地检查
 
-在 `D:\Desktop\Holly\admin` 运行 `npm ci`、`npm run db:local`、`npm test`、`python -m unittest discover -s tests -p test_adapter.py`、`npm run build`。本地 D1 与生产数据库完全分离。生产库曾按用户授权使用带 `is_test=1` 的虚构数据验收，现已清零；真实资料尚未导入。
+在 `D:\Desktop\Holly\admin` 运行 `npm ci`、`npm run db:local`、`npm test`、`python -m unittest discover -s tests -p test_adapter.py`、`npm run build`。本地 D1 与生产数据库完全分离。生产库的虚构测试数据已清零；按用户 2026-11-15 授权，真实候选池、最终结果、联系状态与话术已导入。仓库不含这些数据。
 
 ## Cloudflare 设置草案（实施前核对）
 

@@ -13,6 +13,8 @@ Cloudflare Pages 不运行 Instagram 登录、抓取或筛选。Holly 仍按主�
 3. 若 Holly 自己下载云端去重状态，把她邮箱加入正式站点 Access 策略，在 D1 `users` 授予 viewer。viewer 可看全部店铺并下载，不能审核或触达。若只允许她看指定店铺，须先实现店铺级权限。站长也可亲自下载 `cloud_status.csv` 后交给 Holly，文件包含主页和状态，不能放 GitHub。
 4. 在 Holly 电脑准备 Python、项目代码和店铺目录。建议保持 `<工作目录>/admin`、`<工作目录>/stores/<店铺>`、`<工作目录>/outputs/<店铺>`。站长可远程协助一次安装和虚构数据演练。专用令牌只放 Holly 电脑的用户环境变量 `CF_ACCESS_CLIENT_ID`、`CF_ACCESS_CLIENT_SECRET`，不写脚本、配置、日志或仓库。
 
+远程协助时由站长完成安装、代码更新、Access 策略和独立令牌配置，并在 Holly 电脑用虚构批次试传一次。然后在她电脑保存下面的两条固定命令，Holly 日常只需按主项目规则运行筛选、执行下载与上传、核对终端行数；失败时停止并联系站长。Holly 不需要进入 Cloudflare Dashboard，也不需要接触生产数据库管理界面。
+
 ## Holly 每次运行
 
 1. 筛选前更新 `stores/<店铺>/cloud_status.csv`；缺失时按主项目 `AGENTS.md` 停止核实或补池并提示站长。
@@ -35,4 +37,4 @@ python scripts/cloud_cli.py upload --url https://holly-hongren-admin.pages.dev -
 
 ## 现状
 
-第一期已支持三店批次导入、审核、候选池、触达和拒绝。Holly 专用上传身份、店铺级权限、网页运行筛选和完全取消本地 Excel 尚未实现；Holly 的邮箱、店铺范围和令牌未配置。站长编辑身份的线上状态流转尚未完整验收，完成前不交付真实数据上传权限。
+第一期已支持三店批次导入、审核、候选池、触达和拒绝；总览按去重候选、原始符合要求结论和实际已触达状态分别统计。站长还可在「话术」页查看原工作簿的 16 段文案。Holly 专用上传身份、店铺级权限、网页运行筛选和完全取消本地 Excel 尚未实现；Holly 的邮箱、店铺范围和令牌未配置。站长编辑身份的线上状态流转尚未完整验收，完成前不交付 Holly 的真实数据上传权限。
