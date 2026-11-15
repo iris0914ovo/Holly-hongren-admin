@@ -1,4 +1,4 @@
-:root{font-family:Inter,"Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;color:#171717;background:#f4f3f1;font-synthesis:none}
+:root{font-family:Inter,"Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;color:#171717;background:#f4f3f1;font-synthesis:weight}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex}
 button,select{font:inherit}
@@ -12,13 +12,13 @@ h1{font-size:15px;line-height:1.16;letter-spacing:-.035em;margin:0;font-weight:6
 h1 span{display:block;margin-top:4px;color:#8d8d8d;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:530}
 nav{padding-top:21px}
 .nav-group{margin-bottom:20px}
-.nav-group>p{font-size:10px;letter-spacing:.19em;color:#737373;margin:0 12px 8px}
-nav button{display:flex;align-items:center;gap:13px;width:100%;min-height:43px;padding:10px 13px;border:1px solid transparent;border-radius:10px;background:transparent;color:#b7b7b7;text-align:left;transition:color .2s,background .2s,transform .2s,border-color .2s}
-nav button span:first-child{font:11px ui-monospace,SFMono-Regular,Consolas,monospace;color:#6e6e6e;min-width:20px}
+.nav-group>p{font-size:13px;font-weight:700;line-height:1.4;letter-spacing:.08em;color:#dedede;margin:0 12px 9px}
+nav button{display:flex;align-items:center;gap:13px;width:100%;min-height:43px;padding:10px 13px;border:1px solid transparent;border-radius:10px;background:transparent;color:#dedede;text-align:left;transition:color .2s,background .2s,transform .2s,border-color .2s}
+nav button span:first-child{font:700 12px ui-monospace,SFMono-Regular,Consolas,monospace;color:#bdbdbd;min-width:20px}
 nav button:hover{color:#fff;background:#ffffff12;transform:translateX(3px)}
 nav button.active{background:#f3f3f1;color:#111;font-weight:640;box-shadow:0 8px 18px #0003}
-nav button.active span:first-child{color:#818181}
-.sidebar-bottom{display:flex;align-items:center;gap:9px;margin-top:auto;padding:15px 12px 2px;border-top:1px solid #363636;color:#858585;font-size:11px;letter-spacing:.04em}
+nav button.active span:first-child{color:#454545}
+.sidebar-bottom{display:flex;align-items:center;gap:9px;margin-top:auto;padding:15px 12px 2px;border-top:1px solid #363636;color:#e6e6e6;font-size:13px;font-weight:700;letter-spacing:.01em}
 .status-pulse{width:6px;height:6px;border-radius:50%;background:#e4e4e4;box-shadow:0 0 0 3px #ffffff15}
 main{flex:1;min-width:0;max-width:1750px;padding:30px clamp(24px,4vw,64px) 70px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:47px;margin-bottom:47px}
@@ -32,7 +32,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
 .account a:hover{background:#484848;transform:translateY(-1px)}
 .page-heading{display:flex;align-items:center;gap:15px;margin-bottom:28px}
 .heading-rule{width:4px;height:28px;border-radius:3px;background:#111}
-h2{font-size:clamp(28px,3vw,40px);line-height:1.14;letter-spacing:-.065em;font-weight:650;margin:0}
+h2{font-size:clamp(30px,3vw,40px);line-height:1.18;letter-spacing:-.035em;font-weight:750;margin:0}
 #content{min-height:210px;animation:appear .4s both}
 #tabs{display:flex;gap:24px;border-bottom:1px solid #dcdad6;margin:0 0 21px}
 #tabs:empty{display:none}
