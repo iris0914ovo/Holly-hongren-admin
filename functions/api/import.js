@@ -3,8 +3,9 @@ import {requireUpload} from '../../src/auth.js';
 import {normalizeUrl,assertClean,sha,id,now} from '../../src/core.js';
 export async function onRequestPost(c) {
   try {
-    requireUpload(c);
+    const identity=requireUpload(c);
     const body=await c.request.json();
+    if(identity.scope==='screening' && (body.kind || !identity.stores.includes(body.store))) throw Error('forbidden');
     if(body.kind==='pool' || body.kind==='contact_history') return await importHistory(c,body);
     if(body.kind==='templates') return await importTemplates(c,body);
     if(body.kind==='legacy_history') return await importLegacy(c,body);

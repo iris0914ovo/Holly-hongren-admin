@@ -5,7 +5,20 @@ const $=selector=>document.querySelector(selector);
 const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text??'';return node};
 const dateText=value=>{const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return match?`${match[1]}年${match[2]}月${match[3]}日`:(value||'暂无数据')};
 async function api(path,options){const response=await fetch('/api/'+path,options),body=await response.json();if(!response.ok)throw Object.assign(Error(body.error||'请求失败'),{detail:body});return body;}
-function setNav(){const nav=$('#nav');nav.replaceChildren();for(const [label,key] of pages){const button=el('button',label);button.className=page===key?'active':'';button.onclick=()=>{page=key;setNav();load()};nav.append(button)}}
+function setNav(){
+  const nav=$('#nav');nav.replaceChildren();
+  const groups=[['工作台',pages.slice(0,2)],['流程',pages.slice(2,7)],['资料',pages.slice(7)]];
+  for(const [name,items] of groups){
+    const group=el('div');group.className='nav-group';group.append(el('p',name));
+    for(const [label,key] of items){
+      const button=el('button');button.className=page===key?'active':'';
+      const number=String(pages.findIndex(item=>item[1]===key)+1).padStart(2,'0');
+      button.append(el('span',number),el('span',label));
+      button.onclick=()=>{page=key;setNav();load()};group.append(button);
+    }
+    nav.append(group);
+  }
+}
 function monthShift(offset){const [year,month]=calendarMonth.split('-').map(Number);const next=new Date(year,month-1+offset,1);calendarMonth=`${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,'0')}`;fetchCalendar()}
 async function fetchCalendar(){const month=calendarMonth,store=$('#store').value;const data=await api(`calendar?store=${encodeURIComponent(store)}&month=${month}`);if(month!==calendarMonth||store!==$('#store').value)return;calendarDates=new Set(data);drawCalendar()}
 function drawCalendar(){const box=$('#calendar');box.replaceChildren();const [year,month]=calendarMonth.split('-').map(Number);const head=el('div');head.className='calendar-head';const previous=el('button','‹'),next=el('button','›');previous.setAttribute('aria-label','上个月');next.setAttribute('aria-label','下个月');previous.onclick=()=>monthShift(-1);next.onclick=()=>monthShift(1);head.append(previous,el('strong',`${year}年${String(month).padStart(2,'0')}月`),next);box.append(head);const grid=el('div');grid.className='calendar-grid';for(const day of ['一','二','三','四','五','六','日']){const label=el('span',day);label.className='weekday';grid.append(label)}const first=(new Date(year,month-1,1).getDay()+6)%7;for(let i=0;i<first;i++)grid.append(el('span'));const count=new Date(year,month,0).getDate();for(let i=1;i<=count;i++){const date=`${calendarMonth}-${String(i).padStart(2,'0')}`,button=el('button',String(i));button.className='day'+(date===selectedDate?' selected':'');button.setAttribute('aria-label',dateText(date)+(calendarDates.has(date)?'，有运行记录':'，无运行记录'));if(calendarDates.has(date)){const dot=el('span');dot.className='run-dot';button.append(dot)}button.onclick=()=>{selectedDate=date;$('#date-button').textContent=dateText(date);$('#calendar').hidden=true;$('#batch').replaceChildren();drawCalendar();load()};grid.append(button)}box.append(grid)}
@@ -17,7 +30,42 @@ function tableOf(headers,rows){const table=el('table'),head=el('thead'),headRow=
 function renderLegacy(rows){const content=$('#content');if(!rows.length){content.textContent='暂无记录';return}content.append(tableOf(['主页','首次发现','最近记录','原始触达状态'],rows.map(row=>{const tr=el('tr');tr.append(linkCell(row.original_url),el('td',dateText(row.first_seen_at)),el('td',dateText(row.last_reported_at)),el('td',row.contact_status==='历史来源记录'?'历史来源记录，触达状态待确认':'触达状态待确认'));return tr})))}
 function renderCollaborations(rows){document.querySelector('#filters').hidden=true;const content=$('#content');if(!rows.length){content.textContent='暂无已确认的合作记录';return}content.append(tableOf(['红人','主页','店铺','历史转化金额（币种待确认）'],rows.map(row=>{const tr=el('tr');tr.append(el('td',row.handle||'—'),linkCell(row.original_url),el('td',row.store_name||'待确认'),el('td',row.sales_amount==null?'暂无数据':`${row.sales_amount} ${row.currency||''}`.trim()));return tr})))}
 function renderTemplates(rows){const content=$('#content');content.className='templates';if(!rows.length){content.textContent='暂无话术';return}for(const row of rows){const article=el('article');article.className='template-card';article.append(el('h3',row.title),el('pre',row.body));const button=el('button','复制');button.className='action';button.onclick=async()=>{await navigator.clipboard.writeText(row.body);button.textContent='已复制'};article.append(button);content.append(article)}}
-function renderDashboard(data){const content=$('#content');content.replaceChildren();content.className='dashboard';const hero=el('section');hero.className='hero';hero.append(el('p','候选池红人'),el('strong',String(data.pool)));content.append(hero);const metrics=el('div');metrics.className='metric-grid';for(const [label,value,key] of [['符合要求',data.qualified,'results'],['待审核',data.pending,'pending_review'],['待触达',data.ready,'ready'],['已触达',data.contacted,'contacted']]){const button=el('button');button.className='metric';button.append(el('span',label),el('strong',String(value)));button.onclick=()=>{page=key;setNav();load()};metrics.append(button)}content.append(metrics);const section=el('section');section.className='store-overview';section.append(el('h3','店铺进度'));for(const item of data.stores){const row=el('button');row.className='store-row';row.append(el('span',item.name),el('span',`${item.pool} 位候选`),el('span',`符合 ${item.qualified}`),el('span',`已触达 ${item.contacted}`));row.onclick=()=>{$('#store').value=item.store;page='results';setNav();load();fetchCalendar().catch(showError)};section.append(row)}content.append(section)}
+function animateNumber(node,value){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){node.textContent=String(value);return}
+  const start=performance.now(),duration=700;
+  const frame=time=>{if(!node.isConnected)return;const ratio=Math.min((time-start)/duration,1);node.textContent=String(Math.round(value*(1-Math.pow(1-ratio,3))));if(ratio<1)requestAnimationFrame(frame)};
+  requestAnimationFrame(frame);
+}
+function renderDashboard(data){
+  const content=$('#content');content.replaceChildren();content.className='dashboard';
+  const hero=el('section');hero.className='hero';
+  const heroTop=el('div');heroTop.className='hero-top';heroTop.append(el('span','WORKSPACE / OVERVIEW'),el('span','三店实时汇总'));
+  const heroMain=el('div');heroMain.className='hero-main';
+  const heroCopy=el('div');heroCopy.append(el('p','候选池红人'));
+  const number=el('strong','0');animateNumber(number,data.pool);heroCopy.append(number);
+  heroMain.append(heroCopy);hero.append(heroTop,heroMain);content.append(hero);
+  const metrics=el('div');metrics.className='metric-grid';
+  for(const [label,value,key] of [['符合要求',data.qualified,'results'],['待审核',data.pending,'pending_review'],['待触达',data.ready,'ready'],['已触达',data.contacted,'contacted']]){
+    const button=el('button');button.className='metric';
+    button.append(el('span',label));const count=el('strong','0');animateNumber(count,value);button.append(count,el('i','↗'));
+    button.onclick=()=>{page=key;setNav();load()};metrics.append(button);
+  }
+  content.append(metrics);
+  const section=el('section');section.className='store-overview';
+  const heading=el('div');heading.className='section-heading';heading.append(el('h3','店铺进度'),el('span','点击店铺查看每日结果'));section.append(heading);
+  const max=Math.max(1,...data.stores.map(item=>item.pool));
+  for(const item of data.stores){
+    const row=el('button');row.className='store-row';
+    const name=el('span');name.className='store-name';name.append(el('b',item.name),el('small',`${item.total} 位入库`));
+    const pool=el('span');pool.className='store-pool';pool.append(el('b',String(item.pool)),el('small','候选池'));
+    const bar=el('span');bar.className='store-bar';const fill=el('span');fill.style.width=`${Math.max(3,item.pool/max*100)}%`;bar.append(fill);
+    const meta=el('span');meta.className='store-meta';meta.append(el('span',`符合 ${item.qualified}`),el('span',`已触达 ${item.contacted}`));
+    row.append(name,pool,bar,meta);
+    row.onclick=()=>{$('#store').value=item.store;page='results';setNav();load();fetchCalendar().catch(showError)};
+    section.append(row);
+  }
+  content.append(section);
+}
 function renderRows(rows){const content=$('#content');if(!rows.length){content.textContent='暂无记录';return}content.append(tableOf(['账号','主页','状态','原因','操作'],rows.map(row=>{const tr=el('tr');tr.append(el('td',row.handle),linkCell(row.original_url),el('td',page==='results'?(row.result==='qualified'?'符合要求':'待审核'):(statusNames[row.status]||row.status)),el('td',row.reason_code||row.reason||''));const actions=el('td');if(page==='pending_review'||page==='results'&&tab==='pending_review'){addAction(actions,'通过','approve',row);addAction(actions,'不通过','reject_review',row)}if(page==='pool')addAction(actions,'重新放行','reopen',row);if(page==='ready')addAction(actions,'已触达','contact',row);if(page==='contacted'){addAction(actions,'接受合作','accept',row);addAction(actions,'拒绝','decline',row)}tr.append(actions);return tr})))}
 function addAction(cell,label,action,row){if(currentRole!=='editor')return;const button=el('button',label);button.className='action';button.onclick=async()=>{let extra={};if(action==='approve'){const note=prompt('人工核实说明（必填）');if(!note?.trim())return;extra.note=note}if(action==='decline'){const reason=prompt('拒绝原因（必填）');if(!reason?.trim())return;extra.reason=reason}if(action==='contact'){const channel=prompt('渠道：dm 或 email');if(!['dm','email'].includes(channel))return;const date_input=prompt('触达日期（如 2026年11月15日）',dateText(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'})));const match=date_input?.match(/^(\d{4})年(\d{1,2})月(\d{1,2})日$/);if(!match)return;const contact_date=`${match[1]}-${match[2].padStart(2,'0')}-${match[3].padStart(2,'0')}`;extra={channel,contact_date}}try{await api('action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:row.id,version:row.version,action,...extra})});load()}catch(error){if(error.detail?.error==='cross_store_contact'&&confirm(`其他店铺 ${error.detail.store} 已联系。继续吗？`)){await api('action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:row.id,version:row.version,action,...extra,confirm_cross_store:true})});load()}else alert(error.message)}};cell.append(button)}
 $('#store').onchange=()=>{$('#batch').replaceChildren();load();if(page==='results')fetchCalendar().catch(showError)};

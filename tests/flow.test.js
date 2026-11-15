@@ -63,3 +63,15 @@ test('real history import keeps pool candidates and contact facts distinct',asyn
  assert.equal(db.prepare('SELECT count(*) n FROM legacy_history').get().n,2);
  db.close();
 });
+test('Holly upload identity is limited to screening results for assigned stores',async()=>{
+ const db=new DatabaseSync(':memory:');
+ for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const send=body=>importRows({env:{DB:d1(db)},data:{identity:{kind:'service',actor:'holly-token.access',scope:'screening',stores:['rolecosplay']}},request:new Request('https://admin.pages.dev/api/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})});
+ const row={handle:'fictional.holly',homepage:'https://www.instagram.com/fictional.holly/',result:'qualified'};
+ const batch={store:'rolecosplay',date:'2026-11-15',run_id:'TEST-20261115-holly',is_test:true,rows:[row]};
+ assert.equal((await send(batch)).status,200);
+ assert.equal((await send({...batch,store:'feycici'})).status,403);
+ assert.equal((await send({kind:'legacy_history',store:'rolecosplay',rows:[{homepage:row.homepage,contact_status:'unknown'}]})).status,403);
+ assert.equal(db.prepare('SELECT count(*) n FROM imports').get().n,1);
+ db.close();
+});

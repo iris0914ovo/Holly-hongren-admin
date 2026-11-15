@@ -53,7 +53,7 @@ def check_payload(payload):
 
 def upload(args):
     root = Path(args.root)
-    for store in STORES:
+    for store in (STORES if args.store == 'all' else (args.store,)):
         folder = root / 'outputs' / store / args.date.replace('-', '')
         for path in sorted(folder.glob('*.xlsx')):
             if not path.name.lower().startswith({'rolecosplay':'rolecosplay','lemail_wig':'l-email_wig','feycici':'feycici'}[store]):
@@ -118,6 +118,7 @@ if __name__ == '__main__':
     parser.add_argument('--url', required=True)
     parser.add_argument('--root', default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument('--date')
+    parser.add_argument('--store', choices=(*STORES, 'all'), default='all', help='只上传指定店铺，默认扫描全部店铺')
     args = parser.parse_args()
     if args.action in ('upload','upload-test') and not args.date:
         parser.error('上传需要 --date YYYY-MM-DD')
