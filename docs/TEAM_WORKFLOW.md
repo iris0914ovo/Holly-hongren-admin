@@ -19,7 +19,7 @@ Cloudflare Pages 不运行 Instagram 登录、抓取或筛选。Holly 仍按主�
 
 1. 筛选前更新 `stores/<店铺>/cloud_status.csv`；缺失时按主项目 `AGENTS.md` 停止核实或补池并提示站长。
 2. 按主项目规则筛选，确认 `outputs/<店铺>/<YYYYMMDD>/` 有带日期和 run_id 的最终 Excel，并保留过程记录。
-3. 执行上传。成功逐店显示 run_id、`imported` 和行数；同批重传显示 `already_imported`。失败时保留文件和 run_id，只把不含令牌及红人资料的错误描述交给站长。成功后无需把 Excel 发给站长。
+3. 最终 Excel 写完后，运行对话按项目根目录 `AGENTS.md` 的同步规则自动执行上传命令。成功逐店显示 run_id、`imported` 和行数；同批重传显示 `already_imported`。失败时保留文件和 run_id，只把不含令牌及红人资料的错误描述交给站长。成功后无需把 Excel 发给站长。
 
 在 Holly 电脑的 PowerShell 运行：
 
@@ -29,7 +29,7 @@ python scripts/cloud_cli.py download --url https://holly-hongren-admin.pages.dev
 python scripts/cloud_cli.py upload --url https://holly-hongren-admin.pages.dev --root <工作目录> --store <店铺slug> --date YYYY-MM-DD
 ```
 
-下载使用 Holly 自己的 Access 用户登录；上传从本机环境变量读取专用令牌。**Holly 专用令牌和 Pages 环境变量完成前，上传仍只由站长在自己电脑执行。** 上传是每次运行后的手动步骤，并非筛选结束即自动上传。当前上传器需要她电脑的最终 Excel 作为输入；“不传到站长本地”已可行。“完全不生成本地 Excel”或筛选结束自动触发上传，需修改主项目输出流程，当前尚未实施。
+下载使用 Holly 自己的 Access 用户登录；上传从本机环境变量读取专用令牌。**Holly 专用令牌和 Pages 环境变量完成前，她的电脑仍不能上传，不能报告自动同步成功。** 对话运行者必须在最终 Excel 生成后自动执行上传命令；若她直接运行旧脚本且没有经过该对话流程，仍需显式执行上面的上传命令。当前上传器需要她电脑的最终 Excel 作为输入；“不传到站长本地”已可行。“完全不生成本地 Excel”或让旧脚本自行触发上传，需修改主项目输出流程，当前尚未实施。
 
 ## 站长在网站查看与周五处理
 

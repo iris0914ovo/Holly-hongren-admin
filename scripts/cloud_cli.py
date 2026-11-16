@@ -53,16 +53,20 @@ def check_payload(payload):
 
 def upload(args):
     root = Path(args.root)
+    found = 0
     for store in (STORES if args.store == 'all' else (args.store,)):
         folder = root / 'outputs' / store / args.date.replace('-', '')
         for path in sorted(folder.glob('*.xlsx')):
             if not path.name.lower().startswith({'rolecosplay':'rolecosplay','lemail_wig':'l-email_wig','feycici':'feycici'}[store]):
                 continue
+            found += 1
             payload = read_workbook(path, store)
             payload['is_test'] = False
             check_payload(payload)
             result = request(args.url, '/api/import', payload)
             print(store, payload['run_id'], result['status'], len(payload['rows']))
+    if not found:
+        raise ValueError('未找到指定店铺与日期的最终 Excel；未上传任何数据')
 
 
 def download(args):
