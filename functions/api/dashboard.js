@@ -11,6 +11,6 @@ export async function onRequestGet(c) {
       const qualified=await c.env.DB.prepare("SELECT count(DISTINCT sr.store_creator_id) n FROM imports i JOIN screening_results sr ON sr.import_id=i.id WHERE i.store_slug=? AND sr.result='qualified'").bind(store.slug).first();
       summary.push({store:store.slug,name:store.name,total:Object.values(counts).reduce((a,b)=>a+b,0),pool:counts.pool||0,qualified:qualified.n,pending:counts.pending_review||0,contacted:(counts.contacted||0)+(counts.accepted||0)+(counts.rejected||0),ready:counts.ready||0});
     }
-    return Response.json({stores:summary,pool:summary.reduce((a,s)=>a+s.pool,0),qualified:summary.reduce((a,s)=>a+s.qualified,0),pending:summary.reduce((a,s)=>a+s.pending,0),contacted:summary.reduce((a,s)=>a+s.contacted,0),ready:summary.reduce((a,s)=>a+s.ready,0)});
+    return Response.json({stores:summary,total:summary.reduce((a,s)=>a+s.total,0),pool:summary.reduce((a,s)=>a+s.pool,0),qualified:summary.reduce((a,s)=>a+s.qualified,0),pending:summary.reduce((a,s)=>a+s.pending,0),contacted:summary.reduce((a,s)=>a+s.contacted,0),ready:summary.reduce((a,s)=>a+s.ready,0)});
   } catch {return Response.json({error:'forbidden'},{status:403});}
 }

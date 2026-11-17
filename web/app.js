@@ -4,6 +4,7 @@ let page='dashboard',tab='qualified',loadId=0,calendarMonth='',calendarDates=new
 const $=selector=>document.querySelector(selector);
 const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text??'';return node};
 const dateText=value=>{const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return match?`${match[1]}年${match[2]}月${match[3]}日`:(value||'暂无数据')};
+function todayResults(){selectedDate=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'});calendarMonth=selectedDate.slice(0,7);$('#date-button').textContent=dateText(selectedDate);$('#batch').replaceChildren();$('#calendar').hidden=true}
 async function api(path,options){const response=await fetch('/api/'+path,options),body=await response.json();if(!response.ok)throw Object.assign(Error(body.error||'请求失败'),{detail:body});return body;}
 function setNav(){
   const nav=$('#nav');nav.replaceChildren();
@@ -14,7 +15,7 @@ function setNav(){
       const button=el('button');button.className=page===key?'active':'';
       const number=String(pages.findIndex(item=>item[1]===key)+1).padStart(2,'0');
       button.append(el('span',number),el('span',label));
-      button.onclick=()=>{page=key;setNav();load()};group.append(button);
+      button.onclick=()=>{page=key;if(key==='results')todayResults();setNav();load()};group.append(button);
     }
     nav.append(group);
   }
@@ -41,14 +42,14 @@ function renderDashboard(data){
   const hero=el('section');hero.className='hero';
   const heroTop=el('div');heroTop.className='hero-top';heroTop.append(el('span','WORKSPACE / OVERVIEW'),el('span','三店实时汇总'));
   const heroMain=el('div');heroMain.className='hero-main';
-  const heroCopy=el('div');heroCopy.append(el('p','候选池红人'));
-  const number=el('strong','0');animateNumber(number,data.pool);heroCopy.append(number);
+  const heroCopy=el('div');heroCopy.append(el('p','已入库红人（按店铺统计）'));
+  const number=el('strong','0');animateNumber(number,data.total);heroCopy.append(number);
   heroMain.append(heroCopy);hero.append(heroTop,heroMain);content.append(hero);
   const metrics=el('div');metrics.className='metric-grid';
   for(const [label,value,key] of [['符合要求',data.qualified,'results'],['待审核',data.pending,'pending_review'],['待触达',data.ready,'ready'],['已触达',data.contacted,'contacted']]){
     const button=el('button');button.className='metric';
     button.append(el('span',label));const count=el('strong','0');animateNumber(count,value);button.append(count,el('i','↗'));
-    button.onclick=()=>{page=key;setNav();load()};metrics.append(button);
+    button.onclick=()=>{page=key;if(key==='results')todayResults();setNav();load()};metrics.append(button);
   }
   content.append(metrics);
   const section=el('section');section.className='store-overview';
@@ -61,7 +62,7 @@ function renderDashboard(data){
     const bar=el('span');bar.className='store-bar';const fill=el('span');fill.style.width=`${Math.max(3,item.pool/max*100)}%`;bar.append(fill);
     const meta=el('span');meta.className='store-meta';meta.append(el('span',`符合 ${item.qualified}`),el('span',`已触达 ${item.contacted}`));
     row.append(name,pool,bar,meta);
-    row.onclick=()=>{$('#store').value=item.store;page='results';setNav();load();fetchCalendar().catch(showError)};
+    row.onclick=()=>{$('#store').value=item.store;page='results';todayResults();setNav();load();fetchCalendar().catch(showError)};
     section.append(row);
   }
   content.append(section);
@@ -78,6 +79,5 @@ try {
   $('#user-email').textContent=identity.email;
   currentRole=identity.role;
   await fetchCalendar();
-  if(!calendarDates.has(selectedDate)&&calendarDates.size){selectedDate=[...calendarDates].at(-1);$('#date-button').textContent=dateText(selectedDate);drawCalendar()}
   load();
 } catch(error){showError(error)}
