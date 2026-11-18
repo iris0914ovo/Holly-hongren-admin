@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
 import {onRequestPost as importRows} from '../functions/api/import.js';
 import {onRequestPost as act} from '../functions/api/action.js';
 import {onRequestGet as results} from '../functions/api/results.js';
+import {onRequestGet as summaries} from '../functions/api/result-summary.js';
 import {onRequestGet as status} from '../functions/api/cloud-status.js';
 import {onRequestGet as dashboard} from '../functions/api/dashboard.js';
 import {onRequestGet as calendar} from '../functions/api/calendar.js';
@@ -18,6 +19,8 @@ test('fictional import, repeat, review, contact, cross-store prompt and status',
  assert.equal((await call(importRows,db,'service',body)).status,200);
  assert.equal((await call(importRows,db,'service',body)).status,200);
  assert.equal(db.prepare('SELECT count(*) n FROM creators').get().n,1);
+ const summary=await (await call(summaries,db,'person')).json();
+ assert.equal(summary.length,1);assert.equal(summary[0].store_slug,'rolecosplay');assert.equal(summary[0].qualified,0);assert.equal(summary[0].pending,1);
  const daily=await (await call(results,db,'person',null,'https://admin.pages.dev/api/results?store=rolecosplay&date=2026-11-15')).json();
  assert.equal(daily.rows.length,1);const item=daily.rows[0];
  const days=await (await call(calendar,db,'person',null,'https://admin.pages.dev/api/calendar?store=rolecosplay&month=2026-11')).json();
