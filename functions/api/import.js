@@ -36,6 +36,12 @@ export async function onRequestPost(c) {
       const normalized=normalizeUrl(row.homepage), creatorId=id(), storeCreatorId=id();
       statements.push(c.env.DB.prepare('INSERT OR IGNORE INTO creators(id,normalized_url,original_url,handle,is_test) VALUES(?,?,?,?,?)').bind(creatorId,normalized,row.homepage,row.handle,Number(body.is_test)));
       statements.push(c.env.DB.prepare("INSERT OR IGNORE INTO store_creators(id,store_slug,creator_id,status,updated_at,is_test) SELECT ?,?,id,?,?,? FROM creators WHERE normalized_url=?").bind(storeCreatorId,body.store,row.result==='qualified'?'ready':'pending_review',t,Number(body.is_test),normalized));
+      if(row.result==='qualified' && row.safety_flag!=='confirmed') {
+        const eventId=id();
+        const eligible="sc.store_slug=? AND cr.normalized_url=? AND sc.status IN ('pool','pending_review') AND NOT EXISTS (SELECT 1 FROM workflow_events e WHERE e.store_creator_id=sc.id) AND NOT EXISTS (SELECT 1 FROM screening_results prior JOIN imports pi ON pi.id=prior.import_id WHERE prior.store_creator_id=sc.id AND pi.report_date>?)";
+        statements.push(c.env.DB.prepare(`INSERT INTO workflow_events(id,store_creator_id,event_type,from_status,to_status,actor,occurred_at,details_json,is_test) SELECT ?,sc.id,'screening_qualified',sc.status,'ready',?,?,?,sc.is_test FROM store_creators sc JOIN creators cr ON cr.id=sc.creator_id WHERE ${eligible}`).bind(eventId,identity.actor||'upload',t,JSON.stringify({run_id:body.run_id}),body.store,normalized,body.date));
+        statements.push(c.env.DB.prepare("UPDATE store_creators SET status='ready',version=version+1,updated_at=? WHERE id=(SELECT store_creator_id FROM workflow_events WHERE id=?)").bind(t,eventId));
+      }
       statements.push(c.env.DB.prepare('INSERT OR IGNORE INTO screening_results(id,import_id,store_creator_id,result,reason_code,reason,followers,evidence_url,verified_at,safety_flag,is_test) SELECT ?,?,sc.id,?,?,?,?,?,?,?,? FROM store_creators sc JOIN creators cr ON cr.id=sc.creator_id WHERE sc.store_slug=? AND cr.normalized_url=?').bind(id(),importId,row.result,row.reason_code||null,row.reason||null,row.followers||null,row.evidence_url||null,row.verified_at||null,row.safety_flag||'unknown',Number(body.is_test),body.store,normalized));
     }
     await c.env.DB.batch(statements);
