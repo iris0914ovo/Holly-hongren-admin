@@ -3,6 +3,8 @@ import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';
 import {onRequestPost as importRows} from '../functions/api/import.js';
 import {onRequestPost as act} from '../functions/api/action.js';
 import {onRequestGet as results} from '../functions/api/results.js';
+import {onRequestGet as collaborationGet,onRequestPost as collaborationSave} from '../functions/api/current-collaboration.js';
+import retention from '../src/retention-worker.js';
 import {onRequestGet as summaries} from '../functions/api/result-summary.js';
 import {onRequestGet as status} from '../functions/api/cloud-status.js';
 import {onRequestGet as dashboard} from '../functions/api/dashboard.js';
@@ -12,6 +14,13 @@ import {onRequestGet as templates} from '../functions/api/templates.js';
 import {onRequestGet as purgePreview,onRequestPost as purge} from '../functions/api/purge-test.js';
 function d1(db){return {prepare(sql){const make=args=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args)||null,all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}}),sync:()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind:(...args)=>make(args)}},async batch(items){db.exec('BEGIN');try{const result=items.map(item=>item.sync());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
 const call=(fn,db,kind,body,url='https://admin.pages.dev/api/test')=>fn({env:{DB:d1(db)},data:{identity:kind==='service'?{kind:'service'}:{kind:'person',role:'editor',actor:'owner@example.invalid'}},request:new Request(url,{method:body?'POST':'GET',headers:body?{'content-type':'application/json',origin:'https://admin.pages.dev'}:{},body:body?JSON.stringify(body):undefined})});
+test('collaboration privacy and scheduled retention',async()=>{
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0007_current_collaboration.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ db.exec("INSERT INTO stores VALUES('lemail_wig','Wig'); INSERT INTO creators(id,normalized_url,original_url,handle,is_test) VALUES('c','https://example.invalid/','https://example.invalid/','fictional',1); INSERT INTO store_creators(id,store_slug,creator_id,status,updated_at,is_test) VALUES('sc','lemail_wig','c','accepted','2026-01-01',1)");
+ const b={id:'sc',country:'虚构国家',address:'虚构地址',commission:'10%',product_url:'https://example.invalid/product',shipping_completed_on:''};assert.equal((await call(collaborationSave,db,'person',b)).status,200);
+ const viewer={env:{DB:d1(db)},data:{identity:{kind:'person',role:'viewer'}},request:new Request('https://admin.pages.dev/api/current-collaboration?id=sc')};const visible=await (await collaborationGet(viewer)).json();assert.equal('address' in visible,false);
+ db.prepare("UPDATE current_collaborations SET shipping_completed_on='2026-01-01'").run();await retention.scheduled({scheduledTime:Date.parse('2026-04-02T17:00:00Z')},{DB:d1(db)});assert.equal(db.prepare('SELECT address FROM current_collaborations').get().address,'');assert.equal(db.prepare("SELECT count(*) n FROM workflow_events WHERE event_type='address_expired'").get().n,1);db.close();
+});
 test('qualified rescreening moves untouched pool entries while preserving manual decisions',async()=>{
  const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  db.exec("INSERT INTO stores(slug,name) VALUES('lemail_wig','Wig'); INSERT INTO creators(id,normalized_url,original_url,handle,is_test) VALUES('c','https://www.instagram.com/fictional/','https://www.instagram.com/fictional/','fictional',1); INSERT INTO store_creators(id,store_slug,creator_id,status,updated_at,is_test) VALUES('sc','lemail_wig','c','pool','2026-11-18',1)");
@@ -20,7 +29,7 @@ test('qualified rescreening moves untouched pool entries while preserving manual
  db.exec("UPDATE store_creators SET status='pool' WHERE id='sc'");body.run_id='TEST-20261119-next';assert.equal((await call(importRows,db,'service',body)).status,200);assert.equal(db.prepare("SELECT status FROM store_creators WHERE id='sc'").get().status,'pool');db.close();
 });
 test('fictional import, repeat, review, contact, cross-store prompt and status',async()=>{
- const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql','0007_current_collaboration.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const row={handle:'imaginary.creator',homepage:'https://instagram.com/imaginary.creator/?utm_test=1',result:'pending_review',reason_code:'点赞未加载',reason:'虚构测试',safety_flag:'unknown'};
  const body={store:'rolecosplay',date:'2026-11-15',run_id:'TEST-20261115-test',is_test:true,rows:[row]};
  assert.equal((await call(importRows,db,'service',body)).status,200);
@@ -49,7 +58,7 @@ test('fictional import, repeat, review, contact, cross-store prompt and status',
  db.close();
 });
 test('real history import keeps pool candidates and contact facts distinct',async()=>{
- const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql','0007_current_collaboration.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const pool={kind:'pool',store:'feycici',rows:[{handle:'invented.person',homepage:'https://instagram.com/invented.person/',status:'pending_review'}]};
  assert.equal((await call(importRows,db,'service',pool)).status,200);
  const contact={kind:'contact_history',store:'feycici',rows:[{handle:'invented.person',homepage:'https://instagram.com/invented.person/',contacted:true,date:'2026-11-10',note:'测试记录'}]};
@@ -75,7 +84,7 @@ test('real history import keeps pool candidates and contact facts distinct',asyn
 });
 test('Holly upload identity is limited to screening results for assigned stores',async()=>{
  const db=new DatabaseSync(':memory:');
- for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+ for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql','0007_current_collaboration.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  const send=body=>importRows({env:{DB:d1(db)},data:{identity:{kind:'service',actor:'holly-token.access',scope:'screening',stores:['rolecosplay']}},request:new Request('https://admin.pages.dev/api/import',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})});
  const row={handle:'fictional.holly',homepage:'https://www.instagram.com/fictional.holly/',result:'qualified'};
  const batch={store:'rolecosplay',date:'2026-11-15',run_id:'TEST-20261115-holly',is_test:true,rows:[row]};
@@ -85,3 +94,4 @@ test('Holly upload identity is limited to screening results for assigned stores'
  assert.equal(db.prepare('SELECT count(*) n FROM imports').get().n,1);
  db.close();
 });
+

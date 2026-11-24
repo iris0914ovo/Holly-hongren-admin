@@ -1,0 +1,7 @@
+{
+  "name": "holly-hongren-retention",
+  "main": "src/retention-worker.js",
+  "compatibility_date": "2026-11-15",
+  "triggers": {"crons": ["0 17 * * *"]},
+  "d1_databases": [{"binding":"DB","database_name":"holly-hongren-db","database_id":"d1420499-f553-46ba-ab91-7e260edfcd5e"}]
+}
