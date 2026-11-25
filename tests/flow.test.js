@@ -4,6 +4,9 @@ import {onRequestPost as importRows} from '../functions/api/import.js';
 import {onRequestPost as act} from '../functions/api/action.js';
 import {onRequestGet as results} from '../functions/api/results.js';
 import {onRequestGet as collaborationGet,onRequestPost as collaborationSave} from '../functions/api/current-collaboration.js';
+import {onRequestPost as progress} from '../functions/api/collaboration-progress.js';
+import {onRequestPost as productReview} from '../functions/api/product-review.js';
+import {onRequestGet as queue} from '../functions/api/queue.js';
 import retention from '../src/retention-worker.js';
 import {onRequestGet as summaries} from '../functions/api/result-summary.js';
 import {onRequestGet as status} from '../functions/api/cloud-status.js';
@@ -17,8 +20,12 @@ const call=(fn,db,kind,body,url='https://admin.pages.dev/api/test')=>fn({env:{DB
 test('collaboration privacy and scheduled retention',async()=>{
  const db=new DatabaseSync(':memory:');for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0007_current_collaboration.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
  db.exec("INSERT INTO stores VALUES('lemail_wig','Wig'); INSERT INTO creators(id,normalized_url,original_url,handle,is_test) VALUES('c','https://example.invalid/','https://example.invalid/','fictional',1); INSERT INTO store_creators(id,store_slug,creator_id,status,updated_at,is_test) VALUES('sc','lemail_wig','c','accepted','2026-01-01',1)");
- const b={id:'sc',country:'虚构国家',address:'虚构地址',commission:'10%',product_url:'https://example.invalid/product',shipping_completed_on:''};assert.equal((await call(collaborationSave,db,'person',b)).status,200);
+ const b={id:'sc',country:'虚构国家',address:'虚构地址',commission:'10%',clothing_cost:'USD 20',product_url:'https://example.invalid/product',shipping_completed_on:''};assert.equal((await call(collaborationSave,db,'person',b)).status,200);
  const viewer={env:{DB:d1(db)},data:{identity:{kind:'person',role:'viewer'}},request:new Request('https://admin.pages.dev/api/current-collaboration?id=sc')};const visible=await (await collaborationGet(viewer)).json();assert.equal('address' in visible,false);
+ assert.equal(visible.clothing_cost,'USD 20');assert.equal((await call(progress,db,'person',{id:'sc',progress:'sample_shipping'})).status,200);
+ assert.equal((await call(productReview,db,'person',{id:'sc',decision:'approved'})).status,200);
+ const getQueue=()=>call(queue,db,'person',null,'https://admin.pages.dev/api/queue?store=lemail_wig&status=accepted');let listed=await (await getQueue()).json();assert.equal(listed[0].product_review,'approved');assert.equal(listed[0].collaboration_progress,'sample_shipping');
+ b.product_url='https://example.invalid/other';assert.equal((await call(collaborationSave,db,'person',b)).status,200);listed=await (await getQueue()).json();assert.equal(listed[0].product_review,null);
  db.prepare("UPDATE current_collaborations SET shipping_completed_on='2026-01-01'").run();await retention.scheduled({scheduledTime:Date.parse('2026-04-02T17:00:00Z')},{DB:d1(db)});assert.equal(db.prepare('SELECT address FROM current_collaborations').get().address,'');assert.equal(db.prepare("SELECT count(*) n FROM workflow_events WHERE event_type='address_expired'").get().n,1);db.close();
 });
 test('qualified rescreening moves untouched pool entries while preserving manual decisions',async()=>{
