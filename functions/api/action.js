@@ -7,7 +7,6 @@ export async function onRequestPost(c) {
     if(new URL(c.request.headers.get('origin')||'https://invalid.local').origin!==new URL(c.request.url).origin) throw Error('origin');
     const body=await c.request.json(), rule=transitions[body.action];
     if(!rule || !body.id || !Number.isInteger(body.version)) throw Error('bad_action');
-    if(body.action==='approve' && !String(body.note||'').trim()) throw Error('note_required');
     if(body.action==='decline' && !String(body.reason||'').trim()) throw Error('reason_required');
     if(body.action==='contact' && (!['dm','email'].includes(body.channel) || !/^\d{4}-\d{2}-\d{2}$/.test(body.contact_date||''))) throw Error('contact_fields');
     const current=await c.env.DB.prepare('SELECT sc.*,cr.normalized_url FROM store_creators sc JOIN creators cr ON cr.id=sc.creator_id WHERE sc.id=?').bind(body.id).first();
@@ -21,7 +20,7 @@ export async function onRequestPost(c) {
       if(other) return Response.json({error:'cross_store_contact',store:other.store_slug},{status:409});
     }
     const t=now(),detail={};
-    if(body.action==='approve') detail.note=String(body.note).trim().slice(0,1000);
+    if(body.action==='approve') detail.note=String(body.note ?? '').trim().slice(0,1000);
     if(body.action==='decline') detail.reason=String(body.reason).trim().slice(0,1000);
     if(body.action==='contact') {detail.channel=body.channel;detail.contact_date=body.contact_date;}
     assertClean(detail);

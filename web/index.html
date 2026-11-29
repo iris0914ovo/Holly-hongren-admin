@@ -2,32 +2,75 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>红人运行工作流</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>红人查找系统</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <aside>
-    <div class="brand"><span class="brand-mark" aria-hidden="true">Y</span><h1>Yuxuan <span>Workspace</span></h1></div>
-    <nav id="nav" aria-label="工作区导航"></nav>
-    <div class="sidebar-bottom"><span class="status-pulse" aria-hidden="true"></span>红人运行工作流</div>
-  </aside>
-  <main>
-    <header>
-      <div id="filters">
-        <select id="store" aria-label="店铺"></select>
-        <div id="date-picker" hidden>
-          <button id="date-button" type="button" aria-label="选择日期"></button>
-          <div id="calendar" hidden></div>
+  <div class="ambient" aria-hidden="true"></div>
+  <div id="nav-backdrop" class="drawer-backdrop" hidden></div>
+
+  <aside id="sidebar" aria-label="主导航">
+    <div class="brand">
+      <div class="brand-left">
+        <img class="brand-mark" src="/avatar.jpg" alt="头像" width="36" height="36" />
+        <div>
+          <h1>红人查找系统</h1>
         </div>
-        <select id="batch" aria-label="运行批次" hidden></select>
       </div>
-      <div class="account"><span id="user-email"></span><a id="logout" href="/cdn-cgi/access/logout">退出</a></div>
+      <button id="menu-close" class="icon-btn mobile-only" type="button" aria-label="关闭菜单">×</button>
+    </div>
+
+    <nav id="nav" aria-label="工作区导航"></nav>
+
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menu-toggle" class="icon-btn mobile-only" type="button" aria-label="打开导航菜单">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13"/></svg>
+        </button>
+        <div id="filters">
+          <select id="store" aria-label="所属店铺"></select>
+          <div id="date-picker" hidden>
+            <button id="date-button" type="button" aria-label="选择日期"></button>
+            <div id="calendar" hidden></div>
+          </div>
+          <select id="batch" aria-label="运行批次" hidden></select>
+        </div>
+      </div>
+
+      <div class="account">
+        <span id="role-badge" class="role-badge" hidden></span>
+        <span id="user-email" class="user-email">加载中...</span>
+        <a id="logout" href="/cdn-cgi/access/logout">退出</a>
+      </div>
     </header>
-    <div class="page-heading"><span class="heading-rule" aria-hidden="true"></span><h2 id="title"></h2></div>
-    <div id="tabs"></div>
-    <div id="content"></div>
-  </main>
+
+    <div id="mobile-quick-nav" class="mobile-quick-nav" aria-label="快捷切换"></div>
+
+    <main>
+      <div class="page-heading">
+        <div class="page-title-wrap">
+          <span class="heading-rule" aria-hidden="true"></span>
+          <div>
+            <h2 id="title">红人查找系统</h2>
+          </div>
+        </div>
+        <button id="refresh-btn" class="ghost-btn" type="button" title="刷新当前数据">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.4-3.65"/><path d="M13.5 2.5v3h-3"/></svg>
+          <span>刷新</span>
+        </button>
+      </div>
+
+      <div id="tabs"></div>
+      <div id="content"></div>
+    </main>
+
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

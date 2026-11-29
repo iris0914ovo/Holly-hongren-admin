@@ -5,7 +5,7 @@ export async function onRequestGet(c) {
   try {
     requireRole(c);
     const results=await Promise.all(stores.map(async store=>{
-      const rows=await c.env.DB.prepare(`SELECT i.store_slug,i.report_date,i.run_id,i.created_at,
+      const rows=await c.env.DB.prepare(`SELECT i.id AS batch_id,i.store_slug,i.report_date,i.run_id,i.created_at,
         (SELECT count(*) FROM screening_results sr WHERE sr.import_id=i.id AND sr.result='qualified') AS qualified,
         (SELECT count(*) FROM screening_results sr WHERE sr.import_id=i.id AND sr.result='pending_review') AS pending
         FROM imports i WHERE i.store_slug=? ORDER BY i.report_date DESC,i.created_at DESC`).bind(store.slug).all();

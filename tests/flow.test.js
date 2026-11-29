@@ -15,6 +15,7 @@ import {onRequestGet as dashboard} from '../functions/api/dashboard.js';
 import {onRequestGet as calendar} from '../functions/api/calendar.js';
 import {onRequestGet as collaborations} from '../functions/api/collaborations.js';
 import {onRequestGet as templates} from '../functions/api/templates.js';
+import {onRequestGet as creatorDetail} from '../functions/api/creator-detail.js';
 import {onRequestGet as purgePreview,onRequestPost as purge} from '../functions/api/purge-test.js';
 function d1(db){return {prepare(sql){const make=args=>{const stmt=db.prepare(sql);return {first:async()=>stmt.get(...args)||null,all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:stmt.run(...args).changes}}),sync:()=>({meta:{changes:stmt.run(...args).changes}})}};return {...make([]),bind:(...args)=>make(args)}},async batch(items){db.exec('BEGIN');try{const result=items.map(item=>item.sync());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
 const call=(fn,db,kind,body,url='https://admin.pages.dev/api/test')=>fn({env:{DB:d1(db)},data:{identity:kind==='service'?{kind:'service'}:{kind:'person',role:'editor',actor:'owner@example.invalid'}},request:new Request(url,{method:body?'POST':'GET',headers:body?{'content-type':'application/json',origin:'https://admin.pages.dev'}:{},body:body?JSON.stringify(body):undefined})});
@@ -53,8 +54,9 @@ test('fictional import, repeat, review, contact, cross-store prompt and status',
  const wrongStore=await (await call(results,db,'person',null,`https://admin.pages.dev/api/results?store=lemail_wig&date=2026-11-15&batch=${daily.selected_batch}`)).json();
  assert.equal(wrongStore.rows.length,0);
  assert.equal(wrongStore.selected_batch,null);
- assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version})).status,400);
- assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version,note:'人工核实：虚构测试'})).status,200);
+ assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version})).status,200);
+ assert.equal(JSON.parse(db.prepare("SELECT details_json FROM workflow_events WHERE event_type='approve'").get().details_json).note,'');
+ assert.equal((await call(act,db,'person',{action:'approve',id:item.id,version:item.version,note:'人工核实：虚构测试'})).status,409);
  assert.equal((await call(act,db,'person',{action:'contact',id:item.id,version:item.version+1,channel:'dm',contact_date:'2026-11-15'})).status,200);
  const csv=await (await call(status,db,'person',null,'https://admin.pages.dev/api/cloud-status?store=rolecosplay')).json();assert.equal(csv[0].status,'contacted');
  assert.equal(db.prepare('SELECT count(*) n FROM workflow_events').get().n,2);
@@ -100,7 +102,27 @@ test('Holly upload identity is limited to screening results for assigned stores'
  assert.equal((await send(batch)).status,200);
  assert.equal((await send({...batch,store:'feycici'})).status,403);
  assert.equal((await send({kind:'legacy_history',store:'rolecosplay',rows:[{homepage:row.homepage,contact_status:'unknown'}]})).status,403);
- assert.equal(db.prepare('SELECT count(*) n FROM imports').get().n,1);
- db.close();
+  assert.equal(db.prepare('SELECT count(*) n FROM imports').get().n,1);
+  db.close();
+});
+test('creator-detail and enriched dashboard/queue fields work without exposing address',async()=>{
+  const db=new DatabaseSync(':memory:');
+  for(const file of ['0001_core.sql','0002_test_marker.sql','0003_test_events.sql','0004_templates.sql','0005_legacy_history.sql','0006_historical_collaborations.sql','0007_current_collaboration.sql','0008_collaboration_products.sql'])db.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  const batch={store:'rolecosplay',date:'2026-11-29',run_id:'TEST-20261129-detail',is_test:true,rows:[{handle:'detail.creator',homepage:'https://www.instagram.com/detail.creator/',result:'qualified',followers:'12.3k',safety_flag:'passed',evidence_url:'https://www.instagram.com/p/123/',reason:'符合要求'}]};
+  assert.equal((await call(importRows,db,'service',batch)).status,200);
+  const readyRows=await (await call(queue,db,'person',null,'https://admin.pages.dev/api/queue?store=rolecosplay&status=ready')).json();
+  assert.equal(readyRows.length,1);
+  assert.equal(readyRows[0].followers,'12.3k');
+  assert.equal(readyRows[0].safety_flag,'passed');
+  const detailRes=await call(creatorDetail,db,'person',null,`https://admin.pages.dev/api/creator-detail?id=${readyRows[0].id}`);
+  assert.equal(detailRes.status,200);
+  const detail=await detailRes.json();
+  assert.equal(detail.creator.handle,'detail.creator');
+  assert.equal(detail.screening.length,1);
+  assert.equal('address' in detail.creator,false);
+  const overview=await (await call(dashboard,db,'person',null)).json();
+  assert.equal(overview.recent_batches.length,1);
+  assert.equal(overview.ready,1);
+  db.close();
 });
 
