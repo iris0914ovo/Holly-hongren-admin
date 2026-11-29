@@ -1,5 +1,6 @@
 import {requireRole} from '../../src/auth.js';
 const counts={
+  collaboration_products:'SELECT count(*) n FROM collaboration_products WHERE store_creator_id IN (SELECT id FROM store_creators WHERE is_test=1)',
   current_collaborations:'SELECT count(*) n FROM current_collaborations WHERE store_creator_id IN (SELECT id FROM store_creators WHERE is_test=1)',
   historical_collaborations:'SELECT count(*) n FROM historical_collaborations WHERE is_test=1',
   legacy_history:'SELECT count(*) n FROM legacy_history WHERE is_test=1',
@@ -21,6 +22,7 @@ export async function onRequestPost(c){
     const body=await c.request.json(),actual=await getCounts(c.env.DB);
     if(body.confirm!=='PURGE_TEST' || JSON.stringify(body.expected)!==JSON.stringify(actual))return Response.json({error:'counts_changed',actual},{status:409});
     const sql=[
+      'DELETE FROM collaboration_products WHERE store_creator_id IN (SELECT id FROM store_creators WHERE is_test=1)',
       'DELETE FROM current_collaborations WHERE store_creator_id IN (SELECT id FROM store_creators WHERE is_test=1)',
       'DELETE FROM historical_collaborations WHERE is_test=1',
       'DELETE FROM legacy_history WHERE is_test=1',
