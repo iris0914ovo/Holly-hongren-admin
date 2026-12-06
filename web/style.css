@@ -1402,3 +1402,122 @@ dialog.glass-modal::backdrop {
 nav button.active { background: #dfedfb; color: #1b5888; box-shadow: 0 4px 14px rgba(35, 109, 166, .08); border-color: #c7e0f5; }
 nav button.active .nav-num { color: #486f90; }
 nav button.active .nav-badge { background: #c7e0f5; color: #1b5888; }
+
+/* Reference-inspired workbench: neutral surfaces, compact controls, semantic accents. */
+:root {
+  --bg: #f6f7f9;
+  --ink: #1b2029;
+  --ink-2: #464d5b;
+  --ink-3: #626b7b;
+  --line: #e8eaef;
+  --line-strong: #d8dce5;
+  --glass-bg: #fff;
+  --glass-bg-strong: #fff;
+  --glass-border: #e2e5ec;
+  --glass-shadow: 0 1px 2px #20273808;
+  --accent: #4d50cc;
+  --accent-hover: #383ab1;
+  --accent-soft: #eeefff;
+  --ok-fg: #146247;
+  --ok-bg: #e7f5ed;
+  --warn-fg: #865215;
+  --warn-bg: #fff2dc;
+  --bad-fg: #a42d32;
+  --bad-bg: #fcecee;
+  --info-fg: #3349a7;
+  --info-bg: #e9edfc;
+  --radius-xl: 12px;
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 7px;
+}
+
+.ambient, .hero::before, .hero::after { display: none; }
+aside, .topbar, .hero, .funnel-pill, .glass-card, .metric, .panel, .toolbar,
+.table-wrap, .template-card, .m-card, dialog.glass-modal, #calendar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+aside { background: #f0f1f4; border-color: #e3e5eb; box-shadow: none; padding: 19px 12px 16px; }
+.brand { gap: 8px; padding: 4px 8px 16px; }
+.brand-mark { width: 32px; height: 32px; border-radius: 8px; box-shadow: none; }
+nav { padding-top: 15px; }
+.nav-group { margin-bottom: 16px; }
+.nav-group + .nav-group { border-top: 1px solid #e3e5eb; padding-top: 13px; }
+.nav-group > p { letter-spacing: .04em; margin-left: 10px; }
+nav button { min-height: 37px; padding: 7px 9px; border-radius: 8px; }
+nav button .nav-num { color: #687182; }
+nav button .nav-badge { background: #e8eaf0; }
+nav button:hover { background: #e8eaf0; border-color: transparent; }
+nav button.active { background: #fff; border-color: #dfe2ea; box-shadow: var(--glass-shadow); color: #373bb6; }
+nav button.active .nav-num, nav button.active .nav-badge { color: #373bb6; }
+nav button.active .nav-badge { background: var(--accent-soft); }
+.topbar { background: #fff; padding-block: 10px; min-height: 57px; }
+.account { background: transparent; border-color: transparent; box-shadow: none; }
+.account a { color: var(--ink-2); background: #fff; border: 1px solid var(--line-strong); box-shadow: none; }
+.account a:hover { color: var(--ink); background: var(--bg); }
+select, #date-button, .glass-input, .ghost-btn, .icon-btn { border-radius: 8px; background-color: #fff; box-shadow: none; }
+.heading-rule { display: none; }
+.page-heading { margin-bottom: 18px; }
+h2 { font-size: clamp(24px, 2.4vw, 32px); font-weight: 700; letter-spacing: -.025em; }
+.dashboard { gap: 14px; }
+.hero { padding: 20px 23px; background: #fff; border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+.hero-top, .metric-label { color: var(--ink-2); font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.hero-top > span::before, .metric-label::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
+  border-radius: 3px; background: var(--indicator, var(--accent)); vertical-align: 1px;
+}
+.hero-grid { margin-top: 10px; align-items: center; gap: 18px; }
+.hero-num { font-size: clamp(40px, 5vw, 63px); letter-spacing: -.055em; font-weight: 680; }
+.funnel-pill { min-width: 108px; border-color: var(--line); border-radius: 8px; background: #f8f9fb; }
+.funnel-pill span { font-size: 12px; }
+.metric-grid { gap: 1px; padding: 1px; background: var(--glass-border); border-radius: var(--radius-xl); overflow: hidden; }
+.metric { border: 0; border-radius: 0; box-shadow: none; padding: 15px 18px; min-height: 90px; }
+.metric:nth-child(1) { --indicator: #4d50cc; }
+.metric:nth-child(2) { --indicator: #bc791d; }
+.metric:nth-child(3) { --indicator: #3970ca; }
+.metric:nth-child(4) { --indicator: #25836a; }
+.metric:hover { transform: none; background: #f7f7ff; box-shadow: none; }
+.metric:focus-visible { outline-offset: -3px; }
+.metric strong { font-size: 31px; font-weight: 680; }
+.dash-split { gap: 14px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.panel { min-width: 0; padding: 17px 18px; }
+.section-heading { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.section-heading h3 { font-size: 15px; }
+.store-row { padding-block: 11px; grid-template-columns: minmax(85px, 1fr) 42px minmax(35px, .85fr) auto; transform: none; }
+.store-row:hover { background: #f7f7fb; transform: none; }
+.store-bar { background: #eeeff5; }
+.store-bar > span { background: #6c6ee0; }
+.feed-list { gap: 0; }
+.feed-item { background: #fff; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 9px 3px; }
+.feed-item:last-child { border-bottom: 0; }
+button.feed-item:hover { background: #f7f7fb; transform: none; }
+.toolbar, .summary-strip, .template-card, .product-card, .m-card { background-color: #fff; box-shadow: var(--glass-shadow); }
+thead { background: #f3f4f7; }
+th, td { padding: 11px 13px; }
+tbody tr:hover { background: #f7f8fb; }
+.badge.muted { background: #eef0f4; }
+.chip.active, .seg-btn.active { color: #373bb6; background: var(--accent-soft); border-color: #d8daf8; box-shadow: none; }
+.mobile-quick-nav button.active { background: var(--accent-soft); border-color: #d8daf8; color: #373bb6; }
+.dialog-head, .modal-head, .modal-foot { background-color: #fff; }
+
+@media (min-width: 1101px) { aside { width: 228px; } }
+@media (max-width: 1100px) { .dash-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  aside { box-shadow: 12px 0 30px #20273826; }
+  .hero { padding: 16px; }
+  .funnel-pill { min-width: 0; }
+}
+@media (max-width: 768px) {
+  .store-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .panel { padding: 14px; }
+}
+@media (max-width: 430px) {
+  .topbar { align-items: flex-start; gap: 8px; }
+  #filters { gap: 5px; }
+  #filters > select { min-width: 0; max-width: min(41vw, 160px); }
+  .account .user-email { display: none; }
+  .metric { min-height: 76px; padding: 12px; }
+  .metric strong { font-size: 26px; }
+  .funnel-pill { padding: 8px; }
+}
